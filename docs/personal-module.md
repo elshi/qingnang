@@ -47,10 +47,10 @@ php artisan migrate --force --path=database/migrations/2026_11_28_000000_create_
 
 ## 书友头像昵称与详情体验
 
-微信头像昵称通过 `button open-type="chooseAvatar"` 与 `input type="nickname"` 由用户主动确认，不能静默获取。个人中心和书友点评共用资料编辑组件；用户确认后上传头像并保存昵称，下次登录或跨设备同步会恢复资料。既有点评也显示最新资料。头像损坏时显示书友占位，失败的编辑保留输入。
+个人中心通过 `input type="nickname"` 编辑昵称，头像自动使用昵称首字。点评发表区与点评列表使用相同的字符头像规则，不显示历史图片头像。昵称保存到云端，下次登录或跨设备同步恢复；既有点评也显示最新昵称。失败的编辑保留输入。
 
-- `PATCH /api/personal/profile`：保存昵称和可选头像对象键，仅修改当前登录用户。
-- `POST /api/personal/profile/avatar-upload`：获取当前用户专属头像路径的上传凭证。
+- `PATCH /api/personal/profile`：当前小程序仅提交昵称，仅修改当前登录用户；后端保留旧头像字段兼容旧版本。
+- `POST /api/personal/profile/avatar-upload`：旧版本图片头像接口，当前小程序不再调用。
 - `GET /api/personal/session` 及登录结果新增 `nickname`、`avatarUrl`。
 - `t_reader_profiles`：`owner_id` 主键、`nickname`、`avatar_key`、`created_at`、`updated_at`。资料与私有学习记录分开存储，公开头像路径使用不可反推账号标识的哈希前缀。
 
@@ -60,11 +60,11 @@ php artisan migrate --force --path=database/migrations/2026_11_28_000000_create_
 php artisan migrate --force --path=database/migrations/2026_11_28_010000_create_reader_profiles.php
 ```
 
-头像复用现有 COS 配置，新增 `avatars/` 前缀的上传、读取元信息和 `public-read` 对象 ACL 权限；保留 `personal/` 反馈截图的私有 ACL。无需将整个桶改为公有。将 COS HTTPS 域名同时配置为小程序 uploadFile 和 downloadFile 合法域名，并允许图片展示。头像存储未配置时昵称可单独保存，头像保存会明确提示失败。
+当前字符头像与昵称保存不依赖 COS。`personal/` 反馈截图仍使用原有私有 COS 存储。历史图片头像接口的配置方式见下方历史版本说明。
 
-所有医书章节、医案、经方、经络、穴位详情的内容文字使用原生 `text user-select`，保留块级排版。章节书友点评左右留白从 74rpx 缩为 24rpx；经络穴位表使用固定五列网格，空白补位与按钮同宽。
+所有医书章节、医案、经方、经络、穴位详情的内容文字使用原生 `text user-select`，保留块级排版。书友点评左右留白为 36rpx；经络穴位表使用固定五列网格，空白补位与按钮同宽。
 
-代码和数据库是独立发布步骤：先部署包含资料接口的后端，核对 COS 的头像权限，再上传小程序。不要把本地模拟验证当成微信真机授权或生产头像上传验证。
+代码和数据库是独立发布步骤：先部署包含资料接口的后端，再上传小程序。当前头像修改无需新增表或配置 COS；本地模拟验证不能替代真实账号的云端保存验证。
 
 ## 部署到当前云托管环境
 
@@ -80,7 +80,13 @@ php artisan migrate --force --path=database/migrations/2026_11_28_010000_create_
 
 Docker构建上下文排除本机密钥、私人数据库连接文件、缓存、测试数据及小程序目录；镜像中允许PHP运行账号重建Laravel启动缓存。当前 MySQL 5.7 在严格模式下要求会话时间字段使用 `DATETIME`，迁移文件已同步调整。
 
-## 头像保存提示“头像存储尚未配置”
+## 字符头像与昵称编辑（当前版本）
+
+个人中心、点评发表区和点评列表均以昵称的第一个 Unicode 字符显示圆形文字头像。个人中心无昵称时显示“青囊书友”，对应头像为“青”；点评使用接口返回的作者名称生成头像。资料弹窗仅可修改昵称，保存只提交 nickname，不读取或上传头像图片，不依赖 COS。已有头像图片字段不会用于当前小程序展示，不需要修改数据库表。
+
+下述图片上传排查仅适用于历史小程序版本；当前版本不再需要为头像配置 COS，反馈截图仍按原有私有存储配置处理。
+
+### 历史版本的图片头像配置
 
 这条提示来自 `POST /api/personal/profile/avatar-upload`。头像本地预览成功不代表已上传；后端缺少下列任一配置时会拒绝生成上传凭证。2026-11-28 本地运行配置检查中四项均缺失，线上实际值仍需在服务运行环境检查。
 

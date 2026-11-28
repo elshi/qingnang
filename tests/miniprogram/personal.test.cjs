@@ -93,45 +93,45 @@ function editor(h) {
 }
 const note = (content = '饮食有节，起居有常。') => ({ key: 'note:stable', title: '读书札记', content, version: 0, createdAt: 1000 });
 
-test('reader profiles persist across login and avatar uploads store remote keys instead of temporary paths', async () => {
+test('nicknames persist across login without requesting image storage', async () => {
   const h = harness(); await h.store.login();
   const uploads = [];
-  h.wx.getImageInfo = options => options.success({ type: 'jpeg' });
+  h.wx.getImageInfo = () => assert.fail('Nickname editing must not read images');
   h.wx.uploadFile = options => { uploads.push(options); options.success({ statusCode: 204 }); };
   const updated = await h.store.updateProfile({ nickname: ' 杏林书友 ', avatarPath: 'wxfile://chosen-avatar' });
   assert.equal(updated.nickname, '杏林书友');
-  assert.equal(updated.avatarUrl, 'https://uploads.example/avatars/owned/test.jpg');
-  assert.equal(uploads[0].filePath, 'wxfile://chosen-avatar');
+  assert.equal(updated.avatarUrl, undefined);
+  assert.equal(uploads.length, 0);
+  assert.equal(h.backend.calls.some(call => call.path.includes('avatar-upload')), false);
   const saved = h.backend.calls.find(call => call.path === '/api/personal/profile');
-  assert.deepEqual(saved.data, { nickname: '杏林书友', avatarKey: 'avatars/owned/test.jpg' });
+  assert.deepEqual(saved.data, { nickname: '杏林书友' });
   assert.equal(saved.method, 'PATCH');
   await h.store.logout(); await h.store.login();
   assert.equal(h.store.account().nickname, '杏林书友');
   assert.equal(h.store.account().avatarUrl, updated.avatarUrl);
 });
 
-test('invalid nicknames and failed avatar uploads leave the saved profile intact', async () => {
+test('invalid nicknames and failed saves leave the saved profile intact', async () => {
   const h = harness(); await h.store.login();
   await h.store.updateProfile({ nickname: '原昵称' });
   const count = h.backend.calls.length;
   for (const nickname of ['　 ', '字'.repeat(41)]) await assert.rejects(h.store.updateProfile({ nickname }), /昵称/);
   assert.equal(h.backend.calls.length, count);
-  h.wx.getImageInfo = options => options.success({ type: 'png' });
-  h.wx.uploadFile = options => options.fail({});
-  await assert.rejects(h.store.updateProfile({ nickname: '新昵称', avatarPath: 'wxfile://avatar' }), /头像上传失败/);
+  h.intercept(async options => { throw Error('网络中断'); });
+  await assert.rejects(h.store.updateProfile({ nickname: '新昵称' }), /网络中断/);
   assert.equal(h.store.account().nickname, '原昵称');
   assert.equal(h.backend.calls.filter(call => call.path === '/api/personal/profile').length, 1);
 });
 
-test('a pending avatar upload cannot save into another account after switching users', async () => {
+test('a pending nickname save cannot overwrite another account after switching users', async () => {
   const h = harness(); await h.store.login();
-  let uploaded;
-  h.wx.getImageInfo = options => options.success({ type: 'png' });
-  h.wx.uploadFile = options => { uploaded = options; };
-  const pending = h.store.updateProfile({ nickname: '甲的昵称', avatarPath: 'wxfile://avatar' });
+  let finish;
+  h.intercept((options, request) => options.path === '/api/personal/profile'
+    ? new Promise(resolve => { finish = () => resolve({ id: owner, nickname: '甲的昵称' }); }) : request(options));
+  const pending = h.store.updateProfile({ nickname: '甲的昵称' });
   await new Promise(resolve => setImmediate(resolve));
   h.backend.as('b'.repeat(32)); await h.store.login();
-  uploaded.success({ statusCode: 204 });
+  finish();
   await assert.rejects(pending, /账号已变更/);
   assert.equal(h.store.account().nickname, undefined);
   assert.equal(h.backend.calls.filter(call => call.path === '/api/personal/profile').length, 0);

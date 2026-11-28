@@ -1,17 +1,14 @@
 <view wx:if="{{user}}" class="reader-profile {{compact ? 'reader-profile--compact' : ''}}">
   <view class="profile-summary">
-    <view class="profile-avatar"><image wx:if="{{user.avatarUrl && !avatarFailed}}" src="{{user.avatarUrl}}" mode="aspectFill" binderror="avatarError" /><text wx:else>书</text></view>
+    <view class="profile-avatar"><text>{{avatarText}}</text></view>
     <view class="profile-copy"><text class="profile-nickname" user-select="{{true}}">{{user.nickname || '青囊书友'}}</text><text wx:if="{{compact}}" class="profile-caption">以此头像昵称发表书友点评</text></view>
     <button wx:if="{{!compact}}" class="profile-edit" bindtap="edit" aria-label="编辑书友资料">编辑</button>
   </view>
   <view wx:if="{{editing}}" class="profile-dialog-backdrop" catchtap="cancel" catchtouchmove="noop">
     <view class="profile-dialog" catchtap="noop">
       <form class="profile-form" bindsubmit="save">
-        <view class="profile-form-heading">编辑书友资料</view>
-        <button class="avatar-picker" size="mini" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{saving}}" aria-label="选择微信头像">
-          <image wx:if="{{(avatarPath || user.avatarUrl) && !avatarFailed}}" src="{{avatarPath || user.avatarUrl}}" mode="aspectFill" binderror="avatarError" /><text wx:else>书</text>
-        </button>
-        <input class="nickname-input" type="nickname" name="nickname" value="{{nickname}}" bindinput="nicknameInput" bindblur="nicknameInput" placeholder="点击填写微信昵称" maxlength="40" disabled="{{saving}}" />
+        <view class="profile-form-heading">修改昵称</view>
+        <input class="nickname-input" type="nickname" name="nickname" value="{{nickname}}" bindinput="nicknameInput" bindblur="nicknameInput" placeholder="请输入昵称" maxlength="40" disabled="{{saving}}" />
         <text wx:if="{{error}}" class="profile-error">{{error}}</text>
         <view class="profile-form-actions"><button class="profile-cancel" bindtap="cancel" disabled="{{saving}}">取消</button><button class="profile-save" form-type="submit" loading="{{saving}}" disabled="{{saving}}">{{saving ? '正在保存' : '保存资料'}}</button></view>
       </form>

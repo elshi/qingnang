@@ -17,7 +17,6 @@
 .comment-meta { display:flex; align-items:center; gap:18rpx; margin-bottom:12rpx; }
 .comment-author { font-weight:600; font-size:25rpx; }
 .comment-avatar { display:flex; flex:none; align-items:center; justify-content:center; width:64rpx; height:64rpx; border-radius:50%; overflow:hidden; background:var(--reader-panel,#f7eedf); color:var(--reader-accent,#a77936); font:30rpx serif; }
-.comment-avatar image { width:100%; height:100%; }
 .comment-identity { min-width:0; flex:1; overflow-wrap:anywhere; }
 .comment-identity .comment-date { display:block; font-size:21rpx; }
 .comment-mine { margin-left:12rpx; color:var(--reader-muted,#927f66); font-size:21rpx; }

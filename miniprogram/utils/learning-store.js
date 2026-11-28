@@ -66,30 +66,18 @@ function cacheProfile(profile, user) {
   if (!current || current.token !== user.token || profile.id !== user.id) return;
   const updated = { ...current };
   if (typeof profile.nickname === 'string') updated.nickname = profile.nickname;
-  if (typeof profile.avatarUrl === 'string') updated.avatarUrl = profile.avatarUrl;
+  delete updated.avatarUrl;
   wx.setStorageSync(ACCOUNT_KEY, updated);
   return updated;
 }
 
-async function updateProfile({ nickname, avatarPath = '' }) {
+async function updateProfile({ nickname }) {
   const user = account();
   if (!user) throw new Error('请先微信登录');
   nickname = String(nickname || '').trim();
   if (!nickname || Array.from(nickname).length > 40) throw new Error('请填写40字以内的昵称');
   profileRevision += 1;
   const data = { nickname };
-  if (avatarPath) {
-    const info = await new Promise((resolve, reject) => wx.getImageInfo({ src: avatarPath, success: resolve,
-      fail: () => reject(new Error('头像读取失败，请重新选择')) }));
-    const extension = info.type === 'jpeg' ? 'jpg' : info.type;
-    if (!['jpg', 'png', 'webp'].includes(extension)) throw new Error('请选择 JPG、PNG 或 WebP 头像');
-    if (account()?.token !== user.token) throw new Error('账号已变更，请重新打开页面');
-    const ticket = await api('profile/avatar-upload', 'POST', { extension }, user);
-    await new Promise((resolve, reject) => wx.uploadFile({ url: ticket.url, filePath: avatarPath, name: 'file', formData: ticket.formData,
-      success: response => response.statusCode >= 200 && response.statusCode < 300 ? resolve() : reject(new Error('头像上传失败，请选择5MB以内的图片后重试')),
-      fail: () => reject(new Error('头像上传失败，请检查网络')) }));
-    data.avatarKey = ticket.fileID;
-  }
   if (account()?.token !== user.token) throw new Error('账号已变更，请重新打开页面');
   const profile = await api('profile', 'PATCH', data, user);
   profileRevision += 1;

@@ -17,7 +17,7 @@ function harness(extra = {}) {
     saveComment: async (...args) => { calls.push(args); return { id: '1', mine: true, content: args[1], createdAt: 1 }; },
     deleteComment: async id => { calls.push(id); }, ...extra
   };
-  vm.runInNewContext(code, { Component: value => { definition = value; }, require: () => store,
+  vm.runInNewContext(code, { Component: value => { definition = value; }, require: name => name.endsWith('/reader-identity') ? require('../../miniprogram/utils/reader-identity') : store,
     wx: { showToast: value => toast.push(value), showModal: options => options.success({ confirm: true }) } });
   const component = { ...definition.methods, ready: true, drafts: {}, data: {
     ...structuredClone(definition.data), type: 'chapter', item: { id: 1, name: '书' }, chapter: { id: 1, title: '第1条' }
@@ -113,15 +113,12 @@ test('confirmed deletes update the list, and delete failures preserve it', async
   assert.equal(c.data.items.length, 0); assert.equal(c.data.total, 0);
 });
 
-test('saved profiles update own comments while other readers and broken avatars retain a fallback', async () => {
+test('saved nicknames update own comment initials and preserve other readers', async () => {
   const { component: c, store } = harness(); await c.refresh();
   c.data.items = [{ id: '1', mine: true, author: '旧昵称', avatarFailed: true }, { id: '2', mine: false, author: '另一位书友' }];
   store.account = () => ({ id: 'a', nickname: '微信昵称', avatarUrl: 'https://example.com/avatar.jpg' });
   c.profileSaved();
   assert.equal(c.data.items[0].author, '微信昵称');
-  assert.equal(c.data.items[0].avatarUrl, store.account().avatarUrl);
-  assert.equal(c.data.items[0].avatarFailed, false);
+  assert.equal(c.data.items[0].avatarText, Array.from(store.account().nickname)[0]);
   assert.equal(c.data.items[1].author, '另一位书友');
-  c.avatarError({ currentTarget: { dataset: { id: '1' } } });
-  assert.equal(c.data.items[0].avatarFailed, true);
 });

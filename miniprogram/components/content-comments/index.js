@@ -1,4 +1,5 @@
 const store = require('../../utils/learning-store');
+const { avatarText } = require('../../utils/reader-identity');
 
 Component({
   properties: { type: String, item: Object, chapter: Object, inset: { type: Boolean, value: true } },
@@ -45,7 +46,7 @@ Component({
       try {
         const result = await store.listComments(context.ref, cursor);
         if (!this.current(context) || this.listRequest !== request) return;
-        const items = result.items.map(item => ({ ...item, dateLabel: store.dateLabel(item.createdAt) }));
+        const items = result.items.map(item => ({ ...item, avatarText: avatarText(item.author, '书友'), dateLabel: store.dateLabel(item.createdAt) }));
         const previous = append ? this.data.items : [];
         const seen = new Set(previous.map(item => item.id));
         this.setData({ items: previous.concat(items.filter(item => !seen.has(item.id))),
@@ -62,11 +63,7 @@ Component({
       const user = store.account();
       if (!user || this.context?.owner !== user.id) { this.refresh(); return; }
       this.setData({ user, items: this.data.items.map(item => item.mine ? { ...item,
-        author: user.nickname || item.author, avatarUrl: user.avatarUrl || '', avatarFailed: false } : item) });
-    },
-    avatarError(event) {
-      const id = event.currentTarget.dataset.id;
-      this.setData({ items: this.data.items.map(item => item.id === id ? { ...item, avatarFailed: true } : item) });
+        author: user.nickname || item.author, avatarText: avatarText(user.nickname || item.author, '书友') } : item) });
     },
     more() { if (!this.data.submitting && !this.data.deleting) return this.loadPage(true); },
     input(event) {
@@ -106,7 +103,7 @@ Component({
         if (!this.current(context)) return;
         this.listRequest = null;
         const exists = this.data.items.some(item => item.id === saved.id);
-        this.setData({ content: '', loading: false, items: [{ ...saved, dateLabel: store.dateLabel(saved.createdAt) },
+        this.setData({ content: '', loading: false, items: [{ ...saved, avatarText: avatarText(saved.author, '书友'), dateLabel: store.dateLabel(saved.createdAt) },
           ...this.data.items.filter(item => item.id !== saved.id)], total: this.data.total + (exists ? 0 : 1) });
         wx.showToast({ title: '点评已发表', icon: 'success' });
         await this.loadPage();

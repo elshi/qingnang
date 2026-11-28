@@ -8,7 +8,7 @@
   <button wx:else class="comment-login" bindtap="login" loading="{{submitting}}" disabled="{{submitting}}">微信登录后点评</button>
   <view wx:if="{{submitError}}" class="comments-error">{{submitError}}</view>
   <view wx:for="{{items}}" wx:key="id" class="comment">
-    <view class="comment-meta"><view class="comment-avatar"><image wx:if="{{item.avatarUrl && !item.avatarFailed}}" src="{{item.avatarUrl}}" mode="aspectFill" data-id="{{item.id}}" binderror="avatarError" /><text wx:else>书</text></view><view class="comment-identity"><text class="comment-author" user-select="{{true}}">{{item.author}}</text><text wx:if="{{item.mine}}" class="comment-mine">我</text><text class="comment-date">{{item.dateLabel}}</text></view><button wx:if="{{item.mine}}" class="comment-delete" data-id="{{item.id}}" bindtap="remove" disabled="{{submitting || deleting}}">{{deleting === item.id ? '请稍候…' : '删除'}}</button></view>
+    <view class="comment-meta"><view class="comment-avatar"><text>{{item.avatarText}}</text></view><view class="comment-identity"><text class="comment-author" user-select="{{true}}">{{item.author}}</text><text wx:if="{{item.mine}}" class="comment-mine">我</text><text class="comment-date">{{item.dateLabel}}</text></view><button wx:if="{{item.mine}}" class="comment-delete" data-id="{{item.id}}" bindtap="remove" disabled="{{submitting || deleting}}">{{deleting === item.id ? '请稍候…' : '删除'}}</button></view>
     <text class="comment-content" user-select="{{true}}">{{item.content}}</text>
   </view>
   <view wx:if="{{error}}" class="comments-status comments-error"><text>{{error}}</text><button class="comments-more" bindtap="retry" disabled="{{loading}}">重试</button></view>
