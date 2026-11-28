@@ -1,0 +1,18 @@
+<view wx:if="{{user}}" class="reader-profile {{compact ? 'reader-profile--compact' : ''}}">
+  <view wx:if="{{!editing}}" class="profile-summary">
+    <view class="profile-avatar"><image wx:if="{{user.avatarUrl && !avatarFailed}}" src="{{user.avatarUrl}}" mode="aspectFill" binderror="avatarError" /><text wx:else>书</text></view>
+    <view class="profile-copy"><text class="profile-nickname" user-select="{{true}}">{{user.nickname || '青囊书友'}}</text><text class="profile-caption">{{compact ? '以此头像昵称发表书友点评' : '头像和昵称将显示在书友点评中'}}</text></view>
+    <button class="profile-edit" bindtap="edit">{{user.nickname && user.avatarUrl ? '修改资料' : '使用微信头像昵称'}}</button>
+  </view>
+  <form wx:else class="profile-form" bindsubmit="save">
+    <view class="profile-form-heading">书友资料</view>
+    <button class="avatar-picker" size="mini" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{saving}}" aria-label="选择微信头像">
+      <image wx:if="{{(avatarPath || user.avatarUrl) && !avatarFailed}}" src="{{avatarPath || user.avatarUrl}}" mode="aspectFill" binderror="avatarError" /><text wx:else>书</text>
+    </button>
+    <text class="avatar-label">点击使用微信头像</text>
+    <input class="nickname-input" type="nickname" name="nickname" value="{{nickname}}" bindinput="nicknameInput" bindblur="nicknameInput" placeholder="点击填写微信昵称" maxlength="40" disabled="{{saving}}" />
+    <text class="profile-caption">确认后用于公开的书友点评</text>
+    <text wx:if="{{error}}" class="profile-error">{{error}}</text>
+    <view class="profile-form-actions"><button class="profile-cancel" bindtap="cancel" disabled="{{saving}}">取消</button><button class="profile-save" form-type="submit" loading="{{saving}}" disabled="{{saving}}">{{saving ? '正在保存' : '保存资料'}}</button></view>
+  </form>
+</view>

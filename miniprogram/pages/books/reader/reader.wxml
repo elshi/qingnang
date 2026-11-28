@@ -18,23 +18,23 @@
       <view wx:if="{{chapter}}" class="chapter-content {{hasCommentary ? 'chapter-content--annotated' : ''}}" style="font-size: {{fontSize}}rpx; line-height: {{lineHeight}}; {{hasCommentary ? 'padding-top:' + statusBarHeight + 'rpx;' : ''}}">
         <view wx:if="{{hasCommentary}}" class="chapter-book" style="height: {{navHeight}}rpx;">
           <image class="reader-book-icon" src="/assets/personal/tab-book-normal.png" mode="aspectFit" aria-hidden="true" />
-          <text class="chapter-book__name">{{book.name}}</text>
+          <text class="chapter-book__name" user-select="{{true}}">{{book.name}}</text>
         </view>
-        <view class="chapter-title">{{chapter.title}}</view>
+        <text class="selectable-block chapter-title" user-select="{{true}}">{{chapter.title}}</text>
         <view wx:for="{{contentParagraphs}}" wx:key="key" class="chapter-section">
-          <view wx:if="{{item.text}}" class="chapter-paragraph">{{item.text}}</view>
+          <text wx:if="{{item.text}}" class="selectable-block chapter-paragraph" user-select="{{true}}">{{item.text}}</text>
           <view wx:if="{{item.commentary}}" class="chapter-commentary">
             <button class="chapter-commentary__toggle" hover-class="chapter-commentary__toggle--pressed" data-index="{{index}}" data-key="{{item.key}}" catchtap="toggleCommentary" aria-label="{{(item.expanded ? '收起' : '展开') + (item.topic || '本段') + '解说'}}">
-              <text class="chapter-commentary__label">解说</text>
-              <text wx:if="{{item.topic}}" class="chapter-commentary__topic">{{item.topic}}</text>
-              <text class="chapter-commentary__action">{{item.expanded ? '收起' : '展开'}}</text>
+              <text class="chapter-commentary__label" user-select="{{true}}">解说</text>
+              <text wx:if="{{item.topic}}" class="chapter-commentary__topic" user-select="{{true}}">{{item.topic}}</text>
+              <text class="chapter-commentary__action" user-select="{{true}}">{{item.expanded ? '收起' : '展开'}}</text>
               <view class="chapter-commentary__arrow {{item.expanded ? 'chapter-commentary__arrow--up' : ''}}"></view>
             </button>
-            <view wx:if="{{item.expanded}}" class="chapter-commentary__body">{{item.commentary}}</view>
+            <text wx:if="{{item.expanded}}" class="selectable-block chapter-commentary__body" user-select="{{true}}">{{item.commentary}}</text>
           </view>
         </view>
-        <view class="chapter-end">本章完</view>
-        <content-comments type="chapter" item="{{book}}" chapter="{{chapter}}" />
+        <text class="selectable-block chapter-end" user-select="{{true}}">本章完</text>
+        <content-comments class="chapter-comments" inset="{{false}}" type="chapter" item="{{book}}" chapter="{{chapter}}" />
       </view>
       <view wx:elif="{{!chapters.length}}" class="reader-state">暂无章节内容</view>
     </block>
@@ -42,14 +42,14 @@
 
   <scroll-view class="reader-scroll" hidden="{{contentMode !== 'notes'}}" scroll-y="{{true}}" scroll-top="{{notesScrollTop}}" enhanced="{{true}}" show-scrollbar="{{false}}" bindscroll="onNotesScroll" bindtap="toggleToolbars">
     <view class="reader-notes" style="padding-top: {{statusBarHeight + navHeight + 100}}rpx;">
-      <view class="reader-notes-title">{{chapter.title}} · 笔记</view>
+      <text class="selectable-block reader-notes-title" user-select="{{true}}">{{chapter.title}} · 笔记</text>
       <learning-actions class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{book && chapter}}" type="chapter" item="{{book}}" chapter="{{chapter}}" />
     </view>
   </scroll-view>
 
   <view wx:if="{{chapterLoading}}" class="chapter-loading" catchtap="noop">正在加载章节...</view>
   <view wx:if="{{chapterError}}" class="chapter-error" catchtap="noop">
-    <text>{{chapterError}}</text>
+    <text user-select="{{true}}">{{chapterError}}</text>
     <button class="chapter-error__retry pressable" catchtap="retry">重试</button>
   </view>
 
@@ -59,20 +59,20 @@
       <view class="reader-heading">
         <view class="reader-heading__book">
           <image wx:if="{{book}}" class="reader-book-icon" src="/assets/personal/tab-book-normal.png" mode="aspectFit" aria-hidden="true" />
-          <text class="chapter-book__name">{{book.name || '医书阅读'}}</text>
+          <text class="chapter-book__name" user-select="{{true}}">{{book.name || '医书阅读'}}</text>
         </view>
-        <view wx:if="{{chapter}}" class="reader-heading__chapter">{{chapter.title}}</view>
+        <text wx:if="{{chapter}}" class="selectable-block reader-heading__chapter" user-select="{{true}}">{{chapter.title}}</text>
       </view>
     </view>
     <learning-actions wx:if="{{book && chapter}}" type="chapter" item="{{book}}" chapter="{{chapter}}" track="{{false}}" />
   </view>
 
   <view class="reader-bottombar {{toolbarVisible ? 'reader-toolbar--visible' : ''}}" catchtap="noop">
-    <button class="reader-tool pressable" catchtap="openDirectory"><text class="reader-tool__icon">目</text><text>目录</text></button>
-    <button class="reader-tool pressable {{!canGoPrevious ? 'reader-tool--disabled' : ''}}" disabled="{{!canGoPrevious}}" catchtap="goPreviousChapter"><text class="reader-tool__icon">上</text><text>上一章</text></button>
-    <button class="reader-tool pressable {{!canGoNext ? 'reader-tool--disabled' : ''}}" disabled="{{!canGoNext}}" catchtap="goNextChapter"><text class="reader-tool__icon">下</text><text>下一章</text></button>
-    <button class="reader-tool pressable {{!chapter ? 'reader-tool--disabled' : ''}}" disabled="{{!chapter || chapterLoading}}" catchtap="toggleContentMode"><text class="reader-tool__icon">{{contentMode === 'notes' ? '原' : '记'}}</text><text>{{contentMode === 'notes' ? '原文' : '笔记'}}</text></button>
-    <button class="reader-tool pressable" catchtap="openSettings"><text class="reader-tool__icon">Aa</text><text>设置</text></button>
+    <button class="reader-tool pressable" catchtap="openDirectory"><text class="reader-tool__icon" user-select="{{true}}">目</text><text user-select="{{true}}">目录</text></button>
+    <button class="reader-tool pressable {{!canGoPrevious ? 'reader-tool--disabled' : ''}}" disabled="{{!canGoPrevious}}" catchtap="goPreviousChapter"><text class="reader-tool__icon" user-select="{{true}}">上</text><text user-select="{{true}}">上一章</text></button>
+    <button class="reader-tool pressable {{!canGoNext ? 'reader-tool--disabled' : ''}}" disabled="{{!canGoNext}}" catchtap="goNextChapter"><text class="reader-tool__icon" user-select="{{true}}">下</text><text user-select="{{true}}">下一章</text></button>
+    <button class="reader-tool pressable {{!chapter ? 'reader-tool--disabled' : ''}}" disabled="{{!chapter || chapterLoading}}" catchtap="toggleContentMode"><text class="reader-tool__icon" user-select="{{true}}">{{contentMode === 'notes' ? '原' : '记'}}</text><text user-select="{{true}}">{{contentMode === 'notes' ? '原文' : '笔记'}}</text></button>
+    <button class="reader-tool pressable" catchtap="openSettings"><text class="reader-tool__icon" user-select="{{true}}">Aa</text><text user-select="{{true}}">设置</text></button>
   </view>
 
   <view wx:if="{{directoryVisible || settingsVisible}}" class="reader-mask" catchtap="closePanels"></view>
@@ -87,7 +87,7 @@
     </view>
     <scroll-view class="directory-list" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
       <view wx:for="{{chapters}}" wx:key="id" class="directory-item {{selectedChapterId === item.id ? 'directory-item--active' : ''}}" data-id="{{item.id}}" catchtap="selectChapter" aria-role="button">
-        <text class="directory-item__title">{{item.displayTitle}}</text>
+        <text class="directory-item__title" user-select="{{true}}">{{item.displayTitle}}</text>
       </view>
     </scroll-view>
   </view>
@@ -99,19 +99,19 @@
     </view>
     <scroll-view class="settings-panel__body" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
       <view class="setting-row">
-        <text class="setting-label">主题</text>
+        <text class="setting-label" user-select="{{true}}">主题</text>
         <view class="setting-options">
           <button wx:for="{{themes}}" wx:key="key" class="setting-option theme-option theme-option--{{item.key}} {{theme === item.key ? 'setting-option--active' : ''}}" data-value="{{item.key}}" catchtap="selectTheme">{{item.label}}</button>
         </view>
       </view>
       <view class="setting-row">
-        <text class="setting-label">字号</text>
+        <text class="setting-label" user-select="{{true}}">字号</text>
         <view class="setting-options">
           <button wx:for="{{fontSizes}}" wx:key="value" class="setting-option {{fontSize === item.value ? 'setting-option--active' : ''}}" data-value="{{item.value}}" catchtap="selectFontSize">{{item.label}}</button>
         </view>
       </view>
       <view class="setting-row">
-        <text class="setting-label">行距</text>
+        <text class="setting-label" user-select="{{true}}">行距</text>
         <view class="setting-options">
           <button wx:for="{{lineHeights}}" wx:key="value" class="setting-option {{lineHeight === item.value ? 'setting-option--active' : ''}}" data-value="{{item.value}}" catchtap="selectLineHeight">{{item.label}}</button>
         </view>

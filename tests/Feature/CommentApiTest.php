@@ -16,6 +16,8 @@ class CommentApiTest extends TestCase
         require_once database_path('migrations/2026_11_28_000000_create_content_comments.php');
         (new \CreatePersonalTables())->up();
         (new \CreateContentComments())->up();
+        require_once database_path('migrations/2026_11_28_010000_create_reader_profiles.php');
+        (new \CreateReaderProfiles())->up();
         foreach (['t_cases' => 'id', 't_prescriptions' => 'id', 't_meridians' => 'meridian_id', 't_acupoints' => 'acupoint_id'] as $table => $key) {
             Schema::create($table, function (Blueprint $table) use ($key) { $table->unsignedInteger($key)->primary(); });
             DB::table($table)->insert([$key => 1]);
@@ -53,7 +55,7 @@ class CommentApiTest extends TestCase
         $this->publish()->assertOk()->assertJsonPath('data.mine', true);
         $public = $this->getJson('/api/comments?type=chapter&id=1&chapterId=1')->assertOk()
             ->assertJsonPath('data.items.0.mine', false)->json('data.items.0');
-        $this->assertEquals(['id', 'author', 'mine', 'content', 'createdAt'], array_keys($public));
+        $this->assertEquals(['id', 'author', 'avatarUrl', 'mine', 'content', 'createdAt'], array_keys($public));
         $this->assertNotContains(str_repeat('a', 32), $public);
         $this->assertStringStartsWith('书友', $public['author']);
         $this->getJson('/api/personal/comments?type=chapter&id=1&chapterId=1', $this->auth())->assertOk()->assertJsonPath('data.items.0.mine', true);
@@ -75,6 +77,23 @@ class CommentApiTest extends TestCase
         $this->getJson('/api/comments?type=chapter&id=1&chapterId=2')->assertOk()->assertJsonPath('data.total', 1);
         $this->publish(['id' => 2, 'submissionId' => 'wrong-book'])->assertStatus(404);
         $this->publish(['chapterId' => 999, 'submissionId' => 'wrong-chapter'])->assertStatus(404);
+    }
+
+    public function test_comments_display_the_saved_profile_and_follow_later_profile_changes()
+    {
+        config(['personal.cos_bucket' => 'test-123', 'personal.cos_region' => 'ap-test']);
+        $owner = str_repeat('a', 32);
+        $images = app(\App\Services\PersonalImages::class);
+        $avatar = $images->avatarPrefix($owner) . str_repeat('b', 32) . '.jpg';
+        DB::table('t_reader_profiles')->insert(['owner_id' => $owner, 'nickname' => '杏林书友', 'avatar_key' => $avatar,
+            'created_at' => now(), 'updated_at' => now()]);
+        $this->publish(['author' => '伪造名字', 'avatarUrl' => 'https://untrusted.example/avatar.jpg'])
+            ->assertOk()->assertJsonPath('data.author', '杏林书友')->assertJsonPath('data.avatarUrl', $images->publicUrl($avatar));
+        $this->patchJson('/api/personal/profile', ['nickname' => '新昵称'], $this->auth())->assertOk();
+        $public = $this->getJson('/api/comments?type=chapter&id=1&chapterId=1')->assertOk()
+            ->assertJsonPath('data.items.0.author', '新昵称')->assertJsonPath('data.items.0.avatarUrl', $images->publicUrl($avatar));
+        $this->assertStringNotContainsString($owner, $public->getContent());
+        $this->assertStringNotContainsString('openid', $public->getContent());
     }
 
     public function test_retry_is_idempotent_and_cannot_change_the_original_submission()

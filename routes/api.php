@@ -38,6 +38,8 @@ Route::prefix('personal')->middleware(\App\Http\Middleware\PersonalSession::clas
     Route::post('/comments', 'CommentController@store')->middleware('throttle:10,1,comments:');
     Route::delete('/comments/{id}', 'CommentController@destroy')->where('id', '[0-9]+');
     Route::get('/session', 'PersonalController@me');
+    Route::patch('/profile', 'PersonalController@updateProfile')->middleware('throttle:20,1,profile:');
+    Route::post('/profile/avatar-upload', 'PersonalController@avatarUpload')->middleware('throttle:10,1,avatar:');
     Route::delete('/session', 'PersonalController@logout');
     Route::get('/records', 'PersonalController@index');
     Route::post('/records', 'PersonalController@save');

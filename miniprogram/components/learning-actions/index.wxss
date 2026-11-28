@@ -16,3 +16,5 @@
 .notes-empty, .notes-status { padding:35rpx 0; color:var(--reader-muted, #927f66); font-size:25rpx; line-height:1.8; text-align:center; }
 
 .notes-empty .notes-button, .notes-status .notes-button { margin:0 auto; }
+.selectable-block { display:block; }
+.note-content.selectable-block { display:-webkit-box; }

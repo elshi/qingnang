@@ -13,6 +13,8 @@ class PersonalApiTest extends TestCase
         parent::setUp();
         require_once database_path('migrations/2026_11_16_000000_create_personal_tables.php');
         (new \CreatePersonalTables())->up();
+        require_once database_path('migrations/2026_11_28_010000_create_reader_profiles.php');
+        (new \CreateReaderProfiles())->up();
         $this->app->instance(WeChatIdentity::class, new class extends WeChatIdentity {
             public function exchange(string $code): array
             {
@@ -25,6 +27,62 @@ class PersonalApiTest extends TestCase
     private function loginAs(string $code = 'reader'): array
     {
         return $this->postJson('/api/personal/session', ['code' => $code])->assertOk()->json('data');
+    }
+
+    public function test_reader_profiles_are_saved_for_the_authenticated_owner_and_survive_login()
+    {
+        $this->patchJson('/api/personal/profile', ['nickname' => '书友'])->assertStatus(401);
+        $first = $this->loginAs('first');
+        $other = $this->loginAs('other');
+        $this->patchJson('/api/personal/profile', ['nickname' => '　杏林读者　', 'owner_id' => $other['id']], $this->headers($first))
+            ->assertOk()->assertJsonPath('data.nickname', '杏林读者')->assertJsonPath('data.avatarUrl', '');
+        $this->getJson('/api/personal/session', $this->headers($other))->assertOk()->assertJsonPath('data.nickname', '');
+        $this->assertSame('杏林读者', $this->loginAs('first')['nickname']);
+        $this->assertSame($first['id'], DB::table('t_reader_profiles')->first()->owner_id);
+        foreach (['', '　 ', str_repeat('字', 41)] as $nickname) {
+            $this->patchJson('/api/personal/profile', ['nickname' => $nickname], $this->headers($first))->assertStatus(422);
+        }
+        $this->assertEquals(1, DB::table('t_reader_profiles')->count());
+    }
+
+    public function test_avatar_uploads_are_public_but_feedback_images_stay_private()
+    {
+        config(['personal.cos_bucket' => 'test-123', 'personal.cos_region' => 'ap-test',
+            'personal.cos_secret_id' => 'test-id', 'personal.cos_secret_key' => 'test-secret']);
+        $user = $this->loginAs();
+        $this->postJson('/api/personal/profile/avatar-upload', ['extension' => 'jpg'])->assertStatus(401);
+        $ticket = $this->postJson('/api/personal/profile/avatar-upload', ['extension' => 'jpg'], $this->headers($user))
+            ->assertOk()->json('data');
+        $this->assertSame('public-read', $ticket['formData']['acl']);
+        $this->assertStringStartsWith('avatars/', $ticket['fileID']);
+        $this->assertStringNotContainsString($user['id'], $ticket['fileID']);
+        $policy = json_decode(base64_decode($ticket['formData']['policy']), true);
+        $this->assertContains(['acl' => 'public-read'], $policy['conditions']);
+        $private = $this->postJson('/api/personal/uploads', ['extension' => 'jpg'], $this->headers($user))->assertOk()->json('data');
+        $this->assertSame('private', $private['formData']['acl']);
+        $this->postJson('/api/personal/profile/avatar-upload', ['extension' => 'svg'], $this->headers($user))->assertStatus(422);
+    }
+
+    public function test_avatar_changes_require_an_owned_uploaded_image_and_nickname_edits_preserve_it()
+    {
+        config(['personal.cos_bucket' => 'test-123', 'personal.cos_region' => 'ap-test']);
+        $images = new class extends \App\Services\PersonalImages {
+            public $available = true;
+            public function exists(string $key): bool { return $this->available; }
+        };
+        $this->app->instance(\App\Services\PersonalImages::class, $images);
+        $user = $this->loginAs();
+        $key = $images->avatarPrefix($user['id']) . str_repeat('a', 32) . '.jpg';
+        $this->patchJson('/api/personal/profile', ['nickname' => '读者', 'avatarKey' => $key], $this->headers($user))
+            ->assertOk()->assertJsonPath('data.avatarUrl', $images->publicUrl($key));
+        $this->patchJson('/api/personal/profile', ['nickname' => '新昵称'], $this->headers($user))
+            ->assertOk()->assertJsonPath('data.avatarUrl', $images->publicUrl($key));
+        foreach (['wxfile://avatar.jpg', 'https://untrusted.example/avatar.jpg', $images->avatarPrefix('someone-else') . str_repeat('a', 32) . '.jpg'] as $invalid) {
+            $this->patchJson('/api/personal/profile', ['nickname' => '不保存', 'avatarKey' => $invalid], $this->headers($user))->assertStatus(422);
+        }
+        $images->available = false;
+        $this->patchJson('/api/personal/profile', ['nickname' => '不保存', 'avatarKey' => $key], $this->headers($user))->assertStatus(422);
+        $this->assertSame('新昵称', DB::table('t_reader_profiles')->first()->nickname);
     }
 
     private function headers(array $user): array { return ['Authorization' => 'Bearer ' . $user['token']]; }

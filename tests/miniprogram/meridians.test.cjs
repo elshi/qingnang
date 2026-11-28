@@ -12,6 +12,7 @@ const legacyAtlas = require('../../miniprogram/utils/legacy-atlas');
 const { atlasImageBase } = require('../../miniprogram/utils/cloud-config');
 function atlasTransport({ platform = 'devtools', version = 'develop', preference = '', local, cloud }) {
   const mod = { exports: {} };
+  let now = 0;
   const wx = {
     getDeviceInfo: () => ({ platform }),
     getAccountInfoSync: () => ({ miniProgram: { envVersion: version } }),
@@ -20,7 +21,8 @@ function atlasTransport({ platform = 'devtools', version = 'develop', preference
     cloud: { callContainer: cloud || (() => assert.fail('Unexpected cloud request')) }
   };
   vm.runInNewContext(fs.readFileSync(path.join(root, 'miniprogram/utils/request.js'), 'utf8'),
-    { module: mod, wx, require: () => ({ env: 'test', service: 'test' }) });
+    { module: mod, wx, require: () => ({ env: 'test', service: 'test' }),
+      Date: { now: () => now }, setTimeout(callback, delay) { now += delay; callback(); } });
   return mod.exports.request;
 }
 
@@ -84,7 +86,7 @@ test('a phone with the old backend opens both charts using live database IDs', a
     response = { statusCode, data: { errorMsg: 'service unavailable' } };
     const fallback = await mod.exports.getMeridianAtlas();
     assert.deepEqual(fallback.groups, groups);
-    assert.deepEqual(paths, ['/api/meridian-atlas', '/api/meridians?page_size=50&page=1']);
+    assert.deepEqual(paths, [...Array(statusCode === 500 ? 1 : 6).fill('/api/meridian-atlas'), '/api/meridians?page_size=50&page=1']);
   }
   for (const statusCode of [401, 403, 404, 422]) {
     paths.length = 0;
@@ -110,7 +112,8 @@ test('an unavailable atlas does not invent IDs or loop when the base catalog als
       module: mod, require: name => name === './request' ? { request } : legacyAtlas
     });
     await assert.rejects(mod.exports.getMeridianAtlas(), /catalog unavailable|云端经络目录缺少/);
-    assert.deepEqual(paths, ['/api/meridian-atlas', '/api/meridians?page_size=50&page=1']);
+    assert.deepEqual(paths, [...Array(6).fill('/api/meridian-atlas'),
+      ...Array(catalog.statusCode === 503 ? 6 : 1).fill('/api/meridians?page_size=50&page=1')]);
   }
 });
 

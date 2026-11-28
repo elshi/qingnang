@@ -28,6 +28,8 @@ button::after {
   border: 0;
 }
 
+.selectable-block { display:block; }
+
 .page-shell {
   position: relative;
   min-height: 100vh;

@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "我的",
   "usingComponents": {
+    "reader-profile": "/components/reader-profile/index",
     "custom-nav": "/components/custom-nav/custom-nav"
   }
 }

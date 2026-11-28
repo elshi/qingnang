@@ -21,7 +21,7 @@ class CheckPersonal extends Command
         }
         $this->line('Database connection: ' . config('database.default'));
         try {
-            foreach (['t_personal_users', 't_personal_sessions', 't_personal_records', 't_personal_feedback', 't_content_comments'] as $table) {
+            foreach (['t_personal_users', 't_personal_sessions', 't_personal_records', 't_personal_feedback', 't_content_comments', 't_reader_profiles'] as $table) {
                 $exists = Schema::hasTable($table);
                 $this->line($table . ': ' . ($exists ? 'ready' : 'MISSING'));
                 $ready = $ready && $exists;

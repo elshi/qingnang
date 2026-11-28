@@ -1,8 +1,8 @@
 const store = require('../../utils/learning-store');
 
 Component({
-  properties: { type: String, item: Object, chapter: Object },
-  data: { ref: null, loggedIn: false, items: [], total: 0, cursor: '', content: '',
+  properties: { type: String, item: Object, chapter: Object, inset: { type: Boolean, value: true } },
+  data: { ref: null, loggedIn: false, user: null, items: [], total: 0, cursor: '', content: '',
     loading: false, submitting: false, deleting: '', error: '', submitError: '' },
   observers: {
     'type,item,chapter': function () { if (this.ready) this.refresh(); }
@@ -22,6 +22,7 @@ Component({
         type === 'chapter' ? { chapterId: String(chapter.id), title: chapter.title, source: item.name || item.title } : {});
       const owner = store.scope();
       const key = owner + '/' + (ref ? store.refKey(ref) : '');
+      this.setData({ user: store.account() });
       if (this.context && this.context.key === key) {
         if (force && ref) return this.loadPage();
         return;
@@ -57,6 +58,16 @@ Component({
       }
     },
     retry() { return this.loadPage(this.failedAppend); },
+    profileSaved() {
+      const user = store.account();
+      if (!user || this.context?.owner !== user.id) { this.refresh(); return; }
+      this.setData({ user, items: this.data.items.map(item => item.mine ? { ...item,
+        author: user.nickname || item.author, avatarUrl: user.avatarUrl || '', avatarFailed: false } : item) });
+    },
+    avatarError(event) {
+      const id = event.currentTarget.dataset.id;
+      this.setData({ items: this.data.items.map(item => item.id === id ? { ...item, avatarFailed: true } : item) });
+    },
     more() { if (!this.data.submitting && !this.data.deleting) return this.loadPage(true); },
     input(event) {
       if (this.data.submitting || !this.context) return;

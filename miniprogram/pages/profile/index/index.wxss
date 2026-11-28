@@ -2,7 +2,7 @@
 .profile-page {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
   padding-bottom: calc(112rpx + env(safe-area-inset-bottom));
   color: #31291f;
   background-color: #f8f3ea;

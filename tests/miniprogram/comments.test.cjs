@@ -112,3 +112,16 @@ test('confirmed deletes update the list, and delete failures preserve it', async
   await c.remove({ currentTarget: { dataset: { id: '1' } } });
   assert.equal(c.data.items.length, 0); assert.equal(c.data.total, 0);
 });
+
+test('saved profiles update own comments while other readers and broken avatars retain a fallback', async () => {
+  const { component: c, store } = harness(); await c.refresh();
+  c.data.items = [{ id: '1', mine: true, author: '旧昵称', avatarFailed: true }, { id: '2', mine: false, author: '另一位书友' }];
+  store.account = () => ({ id: 'a', nickname: '微信昵称', avatarUrl: 'https://example.com/avatar.jpg' });
+  c.profileSaved();
+  assert.equal(c.data.items[0].author, '微信昵称');
+  assert.equal(c.data.items[0].avatarUrl, store.account().avatarUrl);
+  assert.equal(c.data.items[0].avatarFailed, false);
+  assert.equal(c.data.items[1].author, '另一位书友');
+  c.avatarError({ currentTarget: { dataset: { id: '1' } } });
+  assert.equal(c.data.items[0].avatarFailed, true);
+});

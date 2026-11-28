@@ -1,0 +1,23 @@
+{
+  "mockedApi": true,
+  "actualWeChatProfileAndClipboardVerified": false,
+  "checks": [
+    "资料编辑保存并更新个人中心",
+    "穴位表末行与所有单元格等宽",
+    "章节正文解说可选中，书友点评左右留白缩小",
+    "医案、经方和穴位的详情文字可选中"
+  ],
+  "cellWidths": [
+    68,
+    68,
+    68,
+    68,
+    68,
+    68,
+    68,
+    68,
+    68,
+    68
+  ],
+  "exceptions": []
+}

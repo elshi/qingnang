@@ -12,48 +12,48 @@
     <block wx:elif="{{item}}">
       <block wx:if="{{activeTab === 'original'}}">
         <view class="detail-hero">
-          <view class="detail-title">{{item.title}}</view>
-          <view class="detail-meta">{{item.source || '出处未注明'}}</view>
-          <view class="tag-row"><text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="case-tag">{{tag}}</text></view>
+          <text class="selectable-block detail-title" user-select="{{true}}">{{item.title}}</text>
+          <text class="selectable-block detail-meta" user-select="{{true}}">{{item.source || '出处未注明'}}</text>
+          <view class="tag-row"><text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="case-tag" user-select="{{true}}">{{tag}}</text></view>
           <view wx:if="{{item.symptom_tags && item.symptom_tags.length}}" class="symptom-tag-row">
-            <text wx:for="{{item.symptom_tags}}" wx:for-item="symptom" wx:key="*this" class="symptom-tag">{{symptom}}</text>
+            <text wx:for="{{item.symptom_tags}}" wx:for-item="symptom" wx:key="*this" class="symptom-tag" user-select="{{true}}">{{symptom}}</text>
           </view>
         </view>
-        <view wx:if="{{item.origin_symptoms}}" class="detail-card"><view class="detail-card__title">原始症状</view><view class="detail-content">{{item.origin_symptoms}}</view></view>
+        <view wx:if="{{item.origin_symptoms}}" class="detail-card"><text class="selectable-block detail-card__title" user-select="{{true}}">原始症状</text><text class="selectable-block detail-content" user-select="{{true}}">{{item.origin_symptoms}}</text></view>
         <view wx:if="{{item.content}}" class="detail-card">
-          <view class="detail-card__title detail-card__title--original">经典原文</view>
+          <text class="selectable-block detail-card__title detail-card__title--original" user-select="{{true}}">经典原文</text>
           <view class="detail-content detail-content--original">
-            <view wx:for="{{originalContentLines}}" wx:key="key" class="original-line {{item.empty ? 'original-line--empty' : ''}}">{{item.text}}</view>
+            <text wx:for="{{originalContentLines}}" wx:key="key" class="selectable-block original-line {{item.empty ? 'original-line--empty' : ''}}" user-select="{{true}}">{{item.text}}</text>
           </view>
         </view>
       </block>
       <block wx:elif="{{activeTab === 'analysis'}}">
-        <view wx:if="{{item.analysis}}" class="detail-card detail-card--analysis-first"><view class="detail-card__title">医案解析</view><view class="detail-content detail-content--analysis">{{item.analysis}}</view></view>
+        <view wx:if="{{item.analysis}}" class="detail-card detail-card--analysis-first"><text class="selectable-block detail-card__title" user-select="{{true}}">医案解析</text><text class="selectable-block detail-content detail-content--analysis" user-select="{{true}}">{{item.analysis}}</text></view>
         <view wx:if="{{item.method || item.course_days}}" class="detail-card {{!item.analysis ? 'detail-card--analysis-first' : ''}}">
-          <view class="detail-card__title">治法与疗程</view>
-          <view wx:if="{{item.method}}" class="detail-content detail-content--analysis">{{item.method}}</view>
-          <view wx:if="{{item.course_days}}" class="detail-course detail-course--analysis">处方天数：{{item.course_days}}</view>
+          <text class="selectable-block detail-card__title" user-select="{{true}}">治法与疗程</text>
+          <text wx:if="{{item.method}}" class="selectable-block detail-content detail-content--analysis" user-select="{{true}}">{{item.method}}</text>
+          <text wx:if="{{item.course_days}}" class="selectable-block detail-course detail-course--analysis" user-select="{{true}}">处方天数：{{item.course_days}}</text>
         </view>
         <view wx:if="{{prescriptions.length}}" class="detail-card prescription-card">
-          <view class="detail-card__title">现代处方</view>
-          <view class="learning-note">仅供中医文化学习与学术研究参考，不构成用药建议。</view>
+          <text class="selectable-block detail-card__title" user-select="{{true}}">现代处方</text>
+          <text class="selectable-block learning-note" user-select="{{true}}">仅供中医文化学习与学术研究参考，不构成用药建议。</text>
           <view wx:for="{{prescriptions}}" wx:key="key" wx:for-item="prescription" class="prescription-group">
-            <view wx:if="{{prescription.title}}" class="prescription-group__title">{{prescription.title}}</view>
+            <text wx:if="{{prescription.title}}" class="selectable-block prescription-group__title" user-select="{{true}}">{{prescription.title}}</text>
             <view class="prescription-table">
               <view class="prescription-table__head">
-                <text class="prescription-table__name">名称（说明）</text>
-                <text class="prescription-table__dosage">剂量</text>
+                <text class="prescription-table__name" user-select="{{true}}">名称（说明）</text>
+                <text class="prescription-table__dosage" user-select="{{true}}">剂量</text>
               </view>
               <view wx:for="{{prescription.rows}}" wx:key="key" wx:for-item="medicine" class="prescription-table__row">
-                <text class="prescription-table__name">{{medicine.displayName || '未注明'}}</text>
-                <text class="prescription-table__dosage">{{medicine.dose || '未注明'}}</text>
+                <text class="prescription-table__name" user-select="{{true}}">{{medicine.displayName || '未注明'}}</text>
+                <text class="prescription-table__dosage" user-select="{{true}}">{{medicine.dose || '未注明'}}</text>
               </view>
             </view>
           </view>
         </view>
       </block>
       <learning-actions class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{activeTab === 'notes'}}" type="case" item="{{item}}" />
-      <view wx:if="{{activeTab !== 'notes'}}" class="disclaimer">{{disclaimer}}</view>
+      <text wx:if="{{activeTab !== 'notes'}}" class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       <content-comments wx:if="{{activeTab !== 'notes'}}" type="case" item="{{item}}" />
     </block>
   </scroll-view>

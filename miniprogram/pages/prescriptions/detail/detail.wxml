@@ -13,16 +13,16 @@
       <learning-actions class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{activeTab === 'notes'}}" type="prescription" item="{{item}}" />
       <block wx:else>
       <view class="detail-hero">
-        <view class="detail-title">{{item.title}}</view>
-        <view wx:if="{{item.tags.length}}" class="tag-row"><text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="case-tag">{{tag}}</text></view>
+        <text class="selectable-block detail-title" user-select="{{true}}">{{item.title}}</text>
+        <view wx:if="{{item.tags.length}}" class="tag-row"><text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="case-tag" user-select="{{true}}">{{tag}}</text></view>
       </view>
       <view wx:for="{{sections}}" wx:key="key" class="detail-card">
-        <view class="detail-card__title">{{item.title}}</view>
+        <text class="selectable-block detail-card__title" user-select="{{true}}">{{item.title}}</text>
         <text class="detail-content prescription-content" user-select="{{true}}">{{item.content}}</text>
       </view>
-      <view wx:if="{{!sections.length}}" class="detail-card detail-content">暂无详细内容</view>
-      <view class="prescription-source">文献位置：{{sourceLocation}}</view>
-      <view class="disclaimer">{{disclaimer}}</view>
+      <text wx:if="{{!sections.length}}" class="selectable-block detail-card detail-content" user-select="{{true}}">暂无详细内容</text>
+      <text class="selectable-block prescription-source" user-select="{{true}}">文献位置：{{sourceLocation}}</text>
+      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       <content-comments type="prescription" item="{{item}}" />
       </block>
     </block>

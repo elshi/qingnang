@@ -5,12 +5,12 @@
     <view wx:elif="{{error}}" class="detail-state">{{error}}<button class="detail-retry" bindtap="loadDetail">重新加载</button></view>
     <block wx:elif="{{item}}">
       <view class="atlas-hero">
-        <text class="hero-meta">{{item.classification}} {{item.code}}</text>
-        <view class="hero-name">{{item.title}}</view>
-        <text wx:if="{{item.route || item.english_name}}" class="hero-route">{{item.route || item.english_name}}</text>
+        <text class="hero-meta" user-select="{{true}}">{{item.classification}} {{item.code}}</text>
+        <text class="selectable-block hero-name" user-select="{{true}}">{{item.title}}</text>
+        <text wx:if="{{item.route || item.english_name}}" class="hero-route" user-select="{{true}}">{{item.route || item.english_name}}</text>
       </view>
       <view wx:if="{{plates.length}}" class="folio">
-        <view class="section-heading"><text>高清图谱</text><button class="zoom" bindtap="previewPlate">放大查看 ↗</button></view>
+        <view class="section-heading"><text user-select="{{true}}">高清图谱</text><button class="zoom" bindtap="previewPlate">放大查看 ↗</button></view>
         <view wx:if="{{plates[activePlate].failed}}" class="plate-error"><button bindtap="retryImage">重新加载图谱</button></view>
         <image wx:elif="{{plates[activePlate].src}}" class="plate" src="{{plates[activePlate].src}}" data-url="{{plates[activePlate].preview_url}}" binderror="imageError" bindtap="previewPlate" mode="widthFix" aria-label="{{plates[activePlate].title}}，点击放大" />
         <image wx:if="{{item.atlas_key === 'lung' && activePlate === 1 && plates[2].src && !plates[2].failed}}" class="plate" src="{{plates[2].src}}" data-index="{{2}}" data-url="{{plates[2].preview_url}}" bindtap="previewPlate" binderror="imageError" mode="widthFix" aria-label="前臂与手，点击放大" />
@@ -20,28 +20,28 @@
         </scroll-view>
       </view>
       <view class="folio">
-        <view class="section-heading"><text>{{item.point_label || '相关穴位'}}</text><text class="count">{{pointTotal}} 穴</text></view>
+        <view class="section-heading"><text user-select="{{true}}">{{item.point_label || '相关穴位'}}</text><text class="count" user-select="{{true}}">{{pointTotal}} 穴</text></view>
         <view wx:if="{{pointsLoading}}" class="inline-state">正在加载穴位…</view>
         <view wx:elif="{{pointsError}}" class="inline-state">{{pointsError}}<button bindtap="loadPoints">重新加载</button></view>
         <view wx:elif="{{!rows.length}}" class="inline-state">暂无穴位数据</view>
         <view wx:else class="point-table">
           <view wx:for="{{rows}}" wx:key="key" class="point-row">
             <block wx:for="{{item.cells}}" wx:for-item="point" wx:key="key">
-              <button wx:if="{{point.clickable}}" class="point-cell" data-id="{{point.id}}" bindtap="openAcupoint"><text>{{point.name}}</text><text class="point-code">{{point.code}}</text></button>
+              <button wx:if="{{point.clickable}}" class="point-cell" data-id="{{point.id}}" bindtap="openAcupoint"><text user-select="{{true}}">{{point.name}}</text><text class="point-code" user-select="{{true}}">{{point.code}}</text></button>
               <view wx:else class="point-cell"></view>
             </block>
           </view>
         </view>
-        <text class="point-source" wx:if="{{item.point_source}}">{{item.point_source}}</text>
+        <text class="point-source" wx:if="{{item.point_source}}" user-select="{{true}}">{{item.point_source}}</text>
       </view>
       <view wx:for="{{sections}}" wx:key="title" wx:for-item="section" class="folio">
-        <view class="section-heading"><text>{{section.title}}</text></view>
-        <text class="source" wx:if="{{section.source}}">{{section.source}}</text>
+        <view class="section-heading"><text user-select="{{true}}">{{section.title}}</text></view>
+        <text class="source" wx:if="{{section.source}}" user-select="{{true}}">{{section.source}}</text>
         <text class="passage" user-select="{{true}}">{{section.content}}</text>
       </view>
       <learning-actions type="meridian" item="{{item}}" />
-      <view wx:if="{{item.atlas_credit}}" class="credit">{{item.atlas_credit}}</view>
-      <view class="disclaimer">{{disclaimer}}</view>
+      <text wx:if="{{item.atlas_credit}}" class="selectable-block credit" user-select="{{true}}">{{item.atlas_credit}}</text>
+      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       <content-comments type="meridian" item="{{item}}" />
     </block>
   </scroll-view>

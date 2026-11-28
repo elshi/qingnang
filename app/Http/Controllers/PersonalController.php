@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\WeChatIdentity;
 use App\Services\PersonalImages;
+use App\Services\ReaderProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -48,12 +49,53 @@ class PersonalController extends Controller
                 'expires_at' => $expires, 'created_at' => now(),
             ]);
         });
-        return $this->success(['id' => $owner, 'token' => $token, 'expiresAt' => $expires->getTimestamp() * 1000]);
+        return $this->success(array_merge(['id' => $owner, 'token' => $token, 'expiresAt' => $expires->getTimestamp() * 1000],
+            app(ReaderProfile::class)->forOwner($owner)));
     }
 
     public function me(Request $request)
     {
-        return $this->success(['id' => $this->owner($request)]);
+        return $this->success(array_merge(['id' => $this->owner($request)], app(ReaderProfile::class)->forOwner($this->owner($request))));
+    }
+
+    public function avatarUpload(Request $request, PersonalImages $images)
+    {
+        $input = $request->validate(['extension' => 'required|in:jpg,jpeg,png,webp']);
+        try {
+            return $this->success($images->avatarTicket($this->owner($request), $input['extension']));
+        } catch (RuntimeException $error) {
+            return response()->json(['code' => 503, 'errorMsg' => '头像存储尚未配置，请联系管理员'], 503);
+        }
+    }
+
+    public function updateProfile(Request $request, PersonalImages $images)
+    {
+        if (is_string($request->input('nickname'))) {
+            $request->merge(['nickname' => preg_replace('/^\s+|\s+$/u', '', $request->input('nickname'))]);
+        }
+        $input = $request->validate([
+            'nickname' => 'required|string|max:40', 'avatarKey' => 'sometimes|required|string|max:255',
+        ], ['nickname.required' => '请填写昵称', 'nickname.max' => '昵称最多40字']);
+        $owner = $this->owner($request);
+        $values = ['nickname' => $input['nickname'], 'updated_at' => now()];
+        if (isset($input['avatarKey'])) {
+            $pattern = '#^' . preg_quote($images->avatarPrefix($owner), '#') . '[a-f0-9]{32}\.(jpg|jpeg|png|webp)$#D';
+            if (!preg_match($pattern, $input['avatarKey'])) {
+                throw ValidationException::withMessages(['avatarKey' => '请重新选择自己的头像']);
+            }
+            try {
+                $exists = $images->exists($input['avatarKey']);
+            } catch (RuntimeException $error) {
+                return response()->json(['code' => 503, 'errorMsg' => '头像暂时无法保存，请稍后重试'], 503);
+            }
+            if (!$exists) throw ValidationException::withMessages(['avatarKey' => '头像尚未上传成功，请重新选择']);
+            $values['avatar_key'] = $input['avatarKey'];
+        }
+        DB::transaction(function () use ($owner, $values) {
+            DB::table('t_reader_profiles')->insertOrIgnore(['owner_id' => $owner, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('t_reader_profiles')->where('owner_id', $owner)->update($values);
+        });
+        return $this->success(array_merge(['id' => $owner], app(ReaderProfile::class)->forOwner($owner)));
     }
 
     public function logout(Request $request)

@@ -20,6 +20,7 @@ Page({
       this.setData({ busy: false });
     }
   },
+  profileSaved() { this.setData({ user: store.account() }); },
   async sync() {
     this.setData({ syncFailed: false });
     try {

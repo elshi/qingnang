@@ -7,6 +7,7 @@ use App\Book;
 use App\CaseRecord;
 use App\Meridian;
 use App\Prescription;
+use App\Services\ReaderProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -39,23 +40,31 @@ class CommentController extends Controller
 
     private function record($row, ?string $owner): array
     {
+        $profile = app(ReaderProfile::class)->display($row);
         return [
             'id' => (string) $row->id,
-            'author' => '书友' . strtoupper(substr(hash_hmac('sha256', $row->owner_id, config('app.key')), 0, 6)),
+            'author' => $profile['nickname'] ?: '书友' . strtoupper(substr(hash_hmac('sha256', $row->owner_id, config('app.key')), 0, 6)),
+            'avatarUrl' => $profile['avatarUrl'],
             'mine' => $owner !== null && $row->owner_id === $owner,
             'content' => $row->content,
             'createdAt' => \Carbon\Carbon::parse($row->created_at)->getTimestamp() * 1000,
         ];
     }
 
+    private function comments()
+    {
+        return DB::table('t_content_comments as c')->leftJoin('t_reader_profiles as p', 'c.owner_id', '=', 'p.owner_id')
+            ->select('c.*', 'p.nickname', 'p.avatar_key');
+    }
+
     public function index(Request $request)
     {
         $target = $this->target($request);
         $input = $request->validate(['cursor' => 'nullable|integer|min:1']);
-        $query = DB::table('t_content_comments')->where('target_key', $target['key'])->where('deleted', false);
+        $query = $this->comments()->where('c.target_key', $target['key'])->where('c.deleted', false);
         $total = (clone $query)->count();
-        if (!empty($input['cursor'])) $query->where('id', '<', $input['cursor']);
-        $rows = $query->orderByDesc('id')->limit(21)->get();
+        if (!empty($input['cursor'])) $query->where('c.id', '<', $input['cursor']);
+        $rows = $query->orderByDesc('c.id')->limit(21)->get();
         $page = $rows->take(20);
         $owner = $request->attributes->get('personal_owner');
         return $this->success([
@@ -96,7 +105,7 @@ class CommentController extends Controller
             'target_key' => $target['key'], 'owner_id' => $owner, 'submission_id' => $input['submissionId'],
             'content' => $input['content'], 'deleted' => false, 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $row = DB::table('t_content_comments')->where('owner_id', $owner)->where('submission_id', $input['submissionId'])->first();
+        $row = $this->comments()->where('c.owner_id', $owner)->where('c.submission_id', $input['submissionId'])->first();
         if ($row->deleted) return response()->json(['code' => 410, 'errorMsg' => '这条点评已删除'], 410);
         if ($row->target_key !== $target['key'] || $row->content !== $input['content']) {
             return response()->json(['code' => 409, 'errorMsg' => '提交内容已变更，请重新发表'], 409);

@@ -33,7 +33,7 @@
 
 除创建会话和游客查看点评外，所有接口须携带 Authorization: Bearer <token>。客户端不提交openid；AppSecret、微信session_key不会返回客户端。
 
-2026-11-28 新增公开点评：覆盖医书章节、医案、经方、经络和穴位详情；所有人可查看，登录后可发表及删除自己的点评。列表按时间倒序，每页20条，以 cursor 读取更早记录。公开响应仅包含书友代号，不返回账号ID。点评独立存入 `t_content_comments`，不改变私有笔记。发表失败保留当前输入，重试复用 submissionId；删除后清空正文并保留幂等标记。
+2026-11-28 新增公开点评：覆盖医书章节、医案、经方、经络和穴位详情；所有人可查看，登录后可发表及删除自己的点评。列表按时间倒序，每页20条，以 cursor 读取更早记录。公开响应显示已保存的昵称和头像；未设置昵称时使用书友代号，不返回账号ID。点评独立存入 `t_content_comments`，不改变私有笔记。发表失败保留当前输入，重试复用 submissionId；删除后清空正文并保留幂等标记。
 
 2026-11-28 已在 Navicat 的 `qingnang` 连接、`qingnang` 数据库中创建并回读核验 `t_content_comments`：8 个字段，主键、分页索引和防重复提交唯一索引共3个索引。迁移 `2026_11_28_000000_create_content_comments` 已登记为 batch 2。现有用户、会话和笔记表字段齐全，无需修改。该数据库不必重复建表，应用代码仍需部署。
 
@@ -45,6 +45,27 @@ php artisan migrate --force --path=database/migrations/2026_11_28_000000_create_
 
 运行服务账号需要新表的 SELECT、INSERT、UPDATE 权限。数据库迁移完成不表示应用代码已部署。
 
+## 书友头像昵称与详情体验
+
+微信头像昵称通过 `button open-type="chooseAvatar"` 与 `input type="nickname"` 由用户主动确认，不能静默获取。个人中心和书友点评共用资料编辑组件；用户确认后上传头像并保存昵称，下次登录或跨设备同步会恢复资料。既有点评也显示最新资料。头像损坏时显示书友占位，失败的编辑保留输入。
+
+- `PATCH /api/personal/profile`：保存昵称和可选头像对象键，仅修改当前登录用户。
+- `POST /api/personal/profile/avatar-upload`：获取当前用户专属头像路径的上传凭证。
+- `GET /api/personal/session` 及登录结果新增 `nickname`、`avatarUrl`。
+- `t_reader_profiles`：`owner_id` 主键、`nickname`、`avatar_key`、`created_at`、`updated_at`。资料与私有学习记录分开存储，公开头像路径使用不可反推账号标识的哈希前缀。
+
+2026-11-28 已通过 Navicat 的 `qingnang` 连接在 `qingnang` 数据库创建 `t_reader_profiles`，回读核对 5 个字段和 `owner_id` 唯一主键，字符集为 utf8mb4。迁移 `2026_11_28_010000_create_reader_profiles` 已登记为 batch 4。当前数据库无需重复建表；新环境执行：
+
+```powershell
+php artisan migrate --force --path=database/migrations/2026_11_28_010000_create_reader_profiles.php
+```
+
+头像复用现有 COS 配置，新增 `avatars/` 前缀的上传、读取元信息和 `public-read` 对象 ACL 权限；保留 `personal/` 反馈截图的私有 ACL。无需将整个桶改为公有。将 COS HTTPS 域名同时配置为小程序 uploadFile 和 downloadFile 合法域名，并允许图片展示。头像存储未配置时昵称可单独保存，头像保存会明确提示失败。
+
+所有医书章节、医案、经方、经络、穴位详情的内容文字使用原生 `text user-select`，保留块级排版。章节书友点评左右留白从 74rpx 缩为 24rpx；经络穴位表使用固定五列网格，空白补位与按钮同宽。
+
+代码和数据库是独立发布步骤：先部署包含资料接口的后端，核对 COS 的头像权限，再上传小程序。不要把本地模拟验证当成微信真机授权或生产头像上传验证。
+
 ## 部署到当前云托管环境
 
 1. 在 laravel-ld8m 的服务端环境变量中设置 WECHAT_APP_ID=wxa71ced3f64d1a657 和 WECHAT_APP_SECRET。密钥只进入服务配置，不发到聊天、不写入仓库。
@@ -53,8 +74,8 @@ php artisan migrate --force --path=database/migrations/2026_11_28_000000_create_
     php artisan migrate --force --path=database/migrations/2026_11_16_000000_create_personal_tables.php
 
    新增 t_personal_users、t_personal_sessions、t_personal_records、t_personal_feedback。运行服务账号需要这四张表的 SELECT、INSERT、UPDATE、DELETE 权限；内容表继续保持原权限。
-3. 配置私有COS桶及 PERSONAL_COS_BUCKET、PERSONAL_COS_REGION、PERSONAL_COS_SECRET_ID、PERSONAL_COS_SECRET_KEY。凭证仅授予 personal/ 前缀的上传、读取元信息及设置私有ACL权限。将桶的HTTPS域名加入小程序uploadFile合法域名。未配置截图存储时，文字反馈仍可提交。
-4. 部署后执行 php artisan personal:check，确认配置、个人表和点评表存在。该检查不打印密钥、不修改数据；数据库写权限仍须通过实际读写验证。
+3. 配置私有COS桶及 PERSONAL_COS_BUCKET、PERSONAL_COS_REGION、PERSONAL_COS_SECRET_ID、PERSONAL_COS_SECRET_KEY。反馈截图凭证授予 personal/ 前缀的上传、读取元信息及设置私有ACL权限；头像另授予 avatars/ 前缀的上传、读取元信息及设置 public-read 对象ACL权限。将桶的HTTPS域名加入小程序uploadFile合法域名。未配置截图存储时，文字反馈仍可提交。
+4. 部署后执行 php artisan personal:check，确认配置、个人表、点评表和书友资料表存在。该检查不打印密钥、不修改数据；数据库写权限仍须通过实际读写验证。
 5. 用开发版真机测试真实登录和云端读写，通过后发布小程序。旧personal云函数代码已移除，不再需要单独云开发数据库。
 
 Docker构建上下文排除本机密钥、私人数据库连接文件、缓存、测试数据及小程序目录；镜像中允许PHP运行账号重建Laravel启动缓存。当前 MySQL 5.7 在严格模式下要求会话时间字段使用 `DATETIME`，迁移文件已同步调整。
@@ -78,3 +99,5 @@ Docker构建上下文排除本机密钥、私人数据库连接文件、缓存�
 2026-11-28：移除笔记语音转文字功能，部署检查不再要求配置语音识别服务。
 
 scripts/verify_personal_ui.cjs 使用独立临时项目验收：使用假数据接口、备份和恢复测试项目缓存，不向生产提交记录。需要 NODE_PATH 指向已安装 miniprogram-automator 的目录。旧 docs/screenshots/personal 图片不能代表当前页面已完成视觉验收。
+
+2026-11-28 本次优化验证：前端 87 项测试、后端 48 项测试（471 个断言）通过，WXML/WXSS 编译通过。`scripts/verify_reader_experience_ui.cjs` 在隔离的临时项目中使用模拟接口和独立缓存，验证资料编辑保存、章节点评边距、所有详情的原生 userSelect 属性及穴位表 10 个单元格等宽。截图和结果位于 `outputs/reader-experience-qa/`。微信真实头像选择、COS 上传和系统复制菜单仍需真机验收。运行界面脚本需通过 NODE_PATH 提供 miniprogram-automator。

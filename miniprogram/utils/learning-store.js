@@ -5,6 +5,7 @@ const LEGACY = 'qingnang.learning.v1:';
 const ACCOUNT_KEY = PREFIX + 'account';
 let loginTask = null;
 let syncTask = null;
+let profileRevision = 0;
 const queues = new Map();
 const memory = new Map();
 function read(key, fallback) { const value = wx.getStorageSync(key); return value === '' || value == null ? fallback : value; }
@@ -42,6 +43,7 @@ async function login() {
     const user = await api('session', 'POST', { code: result.code }, null);
     if (!user || !/^[a-f0-9]{32}$/.test(user.id) || !/^[a-f0-9]{64}$/.test(user.token)) throw new Error('登录信息无效');
     wx.setStorageSync(ACCOUNT_KEY, user);
+    profileRevision += 1;
     return user;
   })();
   try { return await loginTask; } finally { loginTask = null; }
@@ -56,6 +58,44 @@ async function logout() {
   const user = account();
   if (user) await api('session', 'DELETE', {}, user);
   wx.removeStorageSync(ACCOUNT_KEY);
+  profileRevision += 1;
+}
+
+function cacheProfile(profile, user) {
+  const current = account();
+  if (!current || current.token !== user.token || profile.id !== user.id) return;
+  const updated = { ...current };
+  if (typeof profile.nickname === 'string') updated.nickname = profile.nickname;
+  if (typeof profile.avatarUrl === 'string') updated.avatarUrl = profile.avatarUrl;
+  wx.setStorageSync(ACCOUNT_KEY, updated);
+  return updated;
+}
+
+async function updateProfile({ nickname, avatarPath = '' }) {
+  const user = account();
+  if (!user) throw new Error('请先微信登录');
+  nickname = String(nickname || '').trim();
+  if (!nickname || Array.from(nickname).length > 40) throw new Error('请填写40字以内的昵称');
+  profileRevision += 1;
+  const data = { nickname };
+  if (avatarPath) {
+    const info = await new Promise((resolve, reject) => wx.getImageInfo({ src: avatarPath, success: resolve,
+      fail: () => reject(new Error('头像读取失败，请重新选择')) }));
+    const extension = info.type === 'jpeg' ? 'jpg' : info.type;
+    if (!['jpg', 'png', 'webp'].includes(extension)) throw new Error('请选择 JPG、PNG 或 WebP 头像');
+    if (account()?.token !== user.token) throw new Error('账号已变更，请重新打开页面');
+    const ticket = await api('profile/avatar-upload', 'POST', { extension }, user);
+    await new Promise((resolve, reject) => wx.uploadFile({ url: ticket.url, filePath: avatarPath, name: 'file', formData: ticket.formData,
+      success: response => response.statusCode >= 200 && response.statusCode < 300 ? resolve() : reject(new Error('头像上传失败，请选择5MB以内的图片后重试')),
+      fail: () => reject(new Error('头像上传失败，请检查网络')) }));
+    data.avatarKey = ticket.fileID;
+  }
+  if (account()?.token !== user.token) throw new Error('账号已变更，请重新打开页面');
+  const profile = await api('profile', 'PATCH', data, user);
+  profileRevision += 1;
+  const updated = cacheProfile(profile, user);
+  if (!updated) throw new Error('账号已变更，请重新打开页面');
+  return updated;
 }
 function remember(record, owner) {
   const value = state(owner);
@@ -288,7 +328,9 @@ async function synchronize() {
   if (syncTask && syncTask.owner === user.id) return syncTask.promise;
   const task = { owner: user.id };
   task.promise = enqueue(user.id, async () => {
-    await api('session', 'GET', {}, user);
+    const revision = profileRevision;
+    const profile = await api('session', 'GET', {}, user);
+    if (revision === profileRevision) cacheProfile(profile, user);
     await importLegacy(user);
     for (const entry of state(user.id).pending.slice()) {
       if (entry.conflict) continue;
@@ -347,7 +389,7 @@ async function deleteComment(id) {
 module.exports = { TYPES, FILTERS, account, scope, id, reference, refKey, category, sourceLabel, matches, records, relatedNotes,
   isFavorite, toggleFavorite, visit, clearHistory, saveNote, remove, getDraft, setDraft, saveDraft, clearDraft,
   route, open, editNote, dateLabel, historyGroups, login, requireLogin, logout, synchronize, syncQuietly, uploadImage, submitFeedback, dismissConflict,
-  listComments, saveComment, deleteComment };
+  listComments, saveComment, deleteComment, updateProfile };
 function route(ref, progress = {}) {
   if (!ref || !TYPES[ref.type]) throw new Error('关联内容不可用');
   const paths = {

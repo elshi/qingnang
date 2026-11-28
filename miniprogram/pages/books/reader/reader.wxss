@@ -62,6 +62,8 @@
   background-image: none;
 }
 
+.chapter-comments { display:block; margin-left:-24rpx; margin-right:-24rpx; }
+
 .chapter-title {
   margin: 55rpx 0 24rpx;
   color: var(--reader-text);

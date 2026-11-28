@@ -16,11 +16,32 @@ class PersonalImages
 
     public function ticket(string $owner, string $extension): array
     {
-        $host = $this->host();
         $key = 'personal/' . $owner . '/feedback/' . bin2hex(random_bytes(16)) . '.' . $extension;
+        return $this->signedTicket($key, $extension, 'private');
+    }
+
+    public function avatarPrefix(string $owner): string
+    {
+        // Public avatar URLs must not expose the private account identifier.
+        return 'avatars/' . hash_hmac('sha256', $owner, config('app.key')) . '/';
+    }
+
+    public function avatarTicket(string $owner, string $extension): array
+    {
+        return $this->signedTicket($this->avatarPrefix($owner) . bin2hex(random_bytes(16)) . '.' . $extension, $extension, 'public-read');
+    }
+
+    public function publicUrl(string $key): string
+    {
+        return 'https://' . config('personal.cos_bucket') . '.cos.' . config('personal.cos_region') . '.myqcloud.com/' . $key;
+    }
+
+    private function signedTicket(string $key, string $extension, string $acl): array
+    {
+        $host = $this->host();
         $time = (time() - 30) . ';' . (time() + 300);
         $mime = 'image/' . (in_array($extension, ['jpg', 'jpeg']) ? 'jpeg' : $extension);
-        $form = ['key' => $key, 'acl' => 'private', 'Content-Type' => $mime,
+        $form = ['key' => $key, 'acl' => $acl, 'Content-Type' => $mime,
             'success_action_status' => '204', 'q-sign-algorithm' => 'sha1', 'q-ak' => config('personal.cos_secret_id')];
         $conditions = [['bucket' => config('personal.cos_bucket')], ['content-length-range', 1, 5 * 1024 * 1024], ['q-sign-time' => $time]];
         foreach ($form as $name => $value) $conditions[] = [$name => $value];

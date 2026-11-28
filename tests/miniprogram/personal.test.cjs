@@ -9,13 +9,13 @@ const ref = { type: 'chapter', id: '7', chapterId: '1', title: '上古天真论'
 const clone = value => JSON.parse(JSON.stringify(value));
 function problem(status, message, data) { return Object.assign(new Error(message), { status, data }); }
 function server() {
-  const users = new Map(), data = new Map(), calls = [];
+  const users = new Map(), profiles = new Map(), data = new Map(), calls = [];
   let nextUser = owner;
   async function request(options) {
     calls.push(clone(options));
     const endpoint = options.path.replace('/api/personal/', '').split('?')[0];
     if (endpoint === 'session' && options.method === 'POST') {
-      const user = { id: nextUser, token: (nextUser === owner ? 'c' : 'd').repeat(64), expiresAt: Date.now() + 86400000 };
+      const user = { id: nextUser, token: (nextUser === owner ? 'c' : 'd').repeat(64), expiresAt: Date.now() + 86400000, ...profiles.get(nextUser) };
       users.set(user.token, user);
       return user;
     }
@@ -23,7 +23,14 @@ function server() {
     if (!user) throw problem(401, '请先登录');
     if (!data.has(user.id)) data.set(user.id, new Map());
     const records = data.get(user.id);
-    if (endpoint === 'session') { if (options.method === 'DELETE') users.delete(user.token); return { id: user.id }; }
+    if (endpoint === 'session') { if (options.method === 'DELETE') users.delete(user.token); return { id: user.id, ...profiles.get(user.id) }; }
+    if (endpoint === 'profile/avatar-upload') return { fileID: 'avatars/owned/test.jpg', url: 'https://uploads.example', formData: { key: 'avatars/owned/test.jpg' } };
+    if (endpoint === 'profile') {
+      const profile = { ...profiles.get(user.id), nickname: options.data.nickname };
+      if (options.data.avatarKey) profile.avatarUrl = 'https://uploads.example/' + options.data.avatarKey;
+      profiles.set(user.id, profile);
+      return { id: user.id, ...profile };
+    }
     if (endpoint === 'import') {
       return { records: options.data.records.map(row => {
         if (!records.has(row.key)) records.set(row.key, { ...clone(row), version: 1, updatedAt: Date.now(), deleted: false });
@@ -85,6 +92,63 @@ function editor(h) {
   return { ...definition, data: clone(definition.data), setData(value) { Object.assign(this.data, value); } };
 }
 const note = (content = '饮食有节，起居有常。') => ({ key: 'note:stable', title: '读书札记', content, version: 0, createdAt: 1000 });
+
+test('reader profiles persist across login and avatar uploads store remote keys instead of temporary paths', async () => {
+  const h = harness(); await h.store.login();
+  const uploads = [];
+  h.wx.getImageInfo = options => options.success({ type: 'jpeg' });
+  h.wx.uploadFile = options => { uploads.push(options); options.success({ statusCode: 204 }); };
+  const updated = await h.store.updateProfile({ nickname: ' 杏林书友 ', avatarPath: 'wxfile://chosen-avatar' });
+  assert.equal(updated.nickname, '杏林书友');
+  assert.equal(updated.avatarUrl, 'https://uploads.example/avatars/owned/test.jpg');
+  assert.equal(uploads[0].filePath, 'wxfile://chosen-avatar');
+  const saved = h.backend.calls.find(call => call.path === '/api/personal/profile');
+  assert.deepEqual(saved.data, { nickname: '杏林书友', avatarKey: 'avatars/owned/test.jpg' });
+  assert.equal(saved.method, 'PATCH');
+  await h.store.logout(); await h.store.login();
+  assert.equal(h.store.account().nickname, '杏林书友');
+  assert.equal(h.store.account().avatarUrl, updated.avatarUrl);
+});
+
+test('invalid nicknames and failed avatar uploads leave the saved profile intact', async () => {
+  const h = harness(); await h.store.login();
+  await h.store.updateProfile({ nickname: '原昵称' });
+  const count = h.backend.calls.length;
+  for (const nickname of ['　 ', '字'.repeat(41)]) await assert.rejects(h.store.updateProfile({ nickname }), /昵称/);
+  assert.equal(h.backend.calls.length, count);
+  h.wx.getImageInfo = options => options.success({ type: 'png' });
+  h.wx.uploadFile = options => options.fail({});
+  await assert.rejects(h.store.updateProfile({ nickname: '新昵称', avatarPath: 'wxfile://avatar' }), /头像上传失败/);
+  assert.equal(h.store.account().nickname, '原昵称');
+  assert.equal(h.backend.calls.filter(call => call.path === '/api/personal/profile').length, 1);
+});
+
+test('a pending avatar upload cannot save into another account after switching users', async () => {
+  const h = harness(); await h.store.login();
+  let uploaded;
+  h.wx.getImageInfo = options => options.success({ type: 'png' });
+  h.wx.uploadFile = options => { uploaded = options; };
+  const pending = h.store.updateProfile({ nickname: '甲的昵称', avatarPath: 'wxfile://avatar' });
+  await new Promise(resolve => setImmediate(resolve));
+  h.backend.as('b'.repeat(32)); await h.store.login();
+  uploaded.success({ statusCode: 204 });
+  await assert.rejects(pending, /账号已变更/);
+  assert.equal(h.store.account().nickname, undefined);
+  assert.equal(h.backend.calls.filter(call => call.path === '/api/personal/profile').length, 0);
+});
+
+test('an older session refresh cannot overwrite a newly saved nickname', async () => {
+  const h = harness(); const user = await h.store.login();
+  let finish;
+  h.intercept((options, request) => options.path === '/api/personal/session' && options.method === 'GET'
+    ? new Promise(resolve => { finish = resolve; }) : request(options));
+  const sync = h.store.synchronize();
+  await new Promise(resolve => setImmediate(resolve));
+  await h.store.updateProfile({ nickname: '新昵称' });
+  finish({ id: user.id, nickname: '旧昵称', avatarUrl: '' });
+  await sync;
+  assert.equal(h.store.account().nickname, '新昵称');
+});
 
 test('related notes match exact content and chapters, exclude drafts and deletions, and isolate accounts', async () => {
   const h = harness(); await h.store.login();

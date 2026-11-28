@@ -1,5 +1,6 @@
 :host { display:block; }
 .comments { margin:24rpx 26rpx 40rpx; padding-top:28rpx; border-top:1rpx solid var(--reader-border, #e1d6c6); color:var(--reader-text, #443a2f); font-size:27rpx; line-height:1.65; letter-spacing:0; }
+.comments--flush { margin-left:0; margin-right:0; }
 .comments-heading { display:flex; align-items:center; justify-content:space-between; font-size:31rpx; font-weight:600; }
 .comments-count, .comments-hint, .comment-date { color:var(--reader-muted, #927f66); font-size:23rpx; font-weight:400; }
 .comments-hint { margin:10rpx 0 20rpx; }
@@ -15,6 +16,11 @@
 .comment { padding:24rpx 0; border-top:1rpx solid var(--reader-border, #e1d6c6); }
 .comment-meta { display:flex; align-items:center; gap:18rpx; margin-bottom:12rpx; }
 .comment-author { font-weight:600; font-size:25rpx; }
+.comment-avatar { display:flex; flex:none; align-items:center; justify-content:center; width:64rpx; height:64rpx; border-radius:50%; overflow:hidden; background:var(--reader-panel,#f7eedf); color:var(--reader-accent,#a77936); font:30rpx serif; }
+.comment-avatar image { width:100%; height:100%; }
+.comment-identity { min-width:0; flex:1; overflow-wrap:anywhere; }
+.comment-identity .comment-date { display:block; font-size:21rpx; }
+.comment-mine { margin-left:12rpx; color:var(--reader-muted,#927f66); font-size:21rpx; }
 .comments .comment-delete { flex:none; margin-left:auto !important; margin-right:0 !important; font-size:23rpx; }
 .comment-content { display:block; white-space:pre-wrap; overflow-wrap:anywhere; }
 .comments-status { padding:30rpx 0; color:var(--reader-muted, #927f66); font-size:25rpx; text-align:center; }
