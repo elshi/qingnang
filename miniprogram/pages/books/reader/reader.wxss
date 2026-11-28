@@ -62,7 +62,7 @@
   background-image: none;
 }
 
-.chapter-comments { display:block; margin-left:-24rpx; margin-right:-24rpx; }
+.chapter-comments { display:block; margin-left:-12rpx; margin-right:-12rpx; }
 
 .chapter-title {
   margin: 55rpx 0 24rpx;

@@ -37,8 +37,8 @@
       </view>
       <text wx:if="{{!sections.length}}" class="selectable-block detail-card detail-content" user-select="{{true}}">暂无详细内容</text>
       <view wx:if="{{item.review}}" class="detail-card"><text class="selectable-block detail-card__title" user-select="{{true}}">校订出处</text><text class="detail-content" user-select="{{true}}">{{item.review.reference}} {{item.review.section}}</text></view>
-      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       <content-comments type="acupoint" item="{{item}}" />
+      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
     </block>
   </scroll-view>
 </view>

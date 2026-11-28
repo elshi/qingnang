@@ -4,6 +4,7 @@ Component({
   properties: { user: Object, compact: Boolean },
   data: { editing: false, nickname: '', avatarPath: '', avatarFailed: false, saving: false, error: '' },
   observers: {
+    editing(editing) { this.triggerEvent('editingchange', { editing }); },
     user(user) {
       if (this.owner !== user?.id) {
         this.owner = user?.id;
@@ -14,6 +15,7 @@ Component({
   },
   lifetimes: { detached() { this.disposed = true; this.saveTask = null; } },
   methods: {
+    noop() {},
     edit() {
       if (!this.data.user || this.data.saving) return;
       this.setData({ editing: true, nickname: this.data.user.nickname || '', avatarPath: '', error: '' });

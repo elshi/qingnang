@@ -3,9 +3,18 @@ Page({
   data: { user: null, busy: false, syncFailed: false, error: '' },
   onShow() {
     const bar = this.getTabBar && this.getTabBar();
-    if (bar) bar.setData({ selected: 2 });
+    const profile = this.selectComponent('#readerProfile');
+    if (bar) bar.setData({ selected: 2, hidden: !!profile?.data.editing });
     this.setData({ user: store.account() });
     if (this.data.user) this.sync();
+  },
+  onHide() {
+    const bar = this.getTabBar && this.getTabBar();
+    if (bar) bar.setData({ hidden: false });
+  },
+  profileEditingChanged(event) {
+    const bar = this.getTabBar && this.getTabBar();
+    if (bar) bar.setData({ hidden: event.detail.editing });
   },
   async login() {
     if (this.data.busy) return;

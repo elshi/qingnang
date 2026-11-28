@@ -1,5 +1,5 @@
 :host { display:block; }
-.comments { margin:24rpx 26rpx 40rpx; padding-top:28rpx; border-top:1rpx solid var(--reader-border, #e1d6c6); color:var(--reader-text, #443a2f); font-size:27rpx; line-height:1.65; letter-spacing:0; }
+.comments { margin:24rpx 36rpx 40rpx; padding-top:28rpx; border-top:1rpx solid var(--reader-border, #e1d6c6); color:var(--reader-text, #443a2f); font-size:27rpx; line-height:1.65; letter-spacing:0; }
 .comments--flush { margin-left:0; margin-right:0; }
 .comments-heading { display:flex; align-items:center; justify-content:space-between; font-size:31rpx; font-weight:600; }
 .comments-count, .comments-hint, .comment-date { color:var(--reader-muted, #927f66); font-size:23rpx; font-weight:400; }

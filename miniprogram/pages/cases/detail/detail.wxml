@@ -53,8 +53,8 @@
         </view>
       </block>
       <learning-actions class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{activeTab === 'notes'}}" type="case" item="{{item}}" />
-      <text wx:if="{{activeTab !== 'notes'}}" class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       <content-comments wx:if="{{activeTab !== 'notes'}}" type="case" item="{{item}}" />
+      <text wx:if="{{activeTab !== 'notes'}}" class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
     </block>
   </scroll-view>
 </view>

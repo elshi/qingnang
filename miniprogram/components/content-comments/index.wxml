@@ -1,6 +1,5 @@
 <view wx:if="{{ref}}" class="comments {{inset ? '' : 'comments--flush'}}" catchtap="noop">
   <view class="comments-heading"><text>书友点评</text><text class="comments-count">{{total}} 条</text></view>
-  <view class="comments-hint">分享你的阅读心得，点评公开展示</view>
   <block wx:if="{{loggedIn}}">
     <reader-profile user="{{user}}" compact="{{true}}" bind:saved="profileSaved" />
     <textarea class="comment-input" value="{{content}}" bindinput="input" placeholder="写下你对这篇内容的理解与思考…" placeholder-class="comment-placeholder" maxlength="1000" auto-height="{{true}}" cursor-spacing="120" show-confirm-bar="{{false}}" disabled="{{submitting}}" />

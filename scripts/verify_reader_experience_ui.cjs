@@ -54,6 +54,13 @@ fs.writeFileSync(path.join(project, 'utils/request.js'), 'const user=' + JSON.st
 let mini;
 const exceptions = [];
 const checks = [];
+async function checkDisclaimer(page) {
+  const comments = await page.$('content-comments');
+  await page.waitFor(async () => (await comments.data('items')).length === 2);
+  const list = await comments.$('.comments');
+  const bottom = Number((await list.offset()).top) + Number((await list.size()).height);
+  assert.ok(Number((await (await page.$('.disclaimer')).offset()).top) >= bottom, 'Content notice must follow the entire comment list');
+}
 const watchdog = setTimeout(() => { console.error('UI verification timed out'); process.exit(1); }, 180000);
 (async () => {
   const cli = process.env.WECHAT_CLI || 'C:/Program Files (x86)/Tencent/微信web开发者工具/cli.bat';
@@ -75,15 +82,38 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   const profile = await page.$('reader-profile');
   await profile.callMethod('cancel');
   assert.match(await (await profile.$('.profile-nickname')).text(), /^杏林(书友|读书人)$/);
+  assert.equal(await profile.$('.profile-caption'), null);
+  const edit = await profile.$('.profile-edit');
+  const editOffset = await edit.offset();
+  const avatar = await profile.$('.profile-avatar');
+  const avatarOffset = await avatar.offset();
+  assert.ok(Math.abs(Number(editOffset.top) - Number(avatarOffset.top)) < 2);
+  assert.ok(Number(editOffset.left) > Number(avatarOffset.left) + Number((await avatar.size()).width));
   await mini.screenshot({ path: path.join(folder, 'profile.png') });
-  await (await profile.$('.profile-edit')).tap();
+  await edit.tap();
+  assert.ok(await profile.$('.profile-dialog'));
+  const tabBarHidden = () => mini.evaluate(() => {
+    const pages = getCurrentPages();
+    return pages[pages.length - 1].getTabBar().data.hidden;
+  });
+  assert.equal(await tabBarHidden(), true);
+  await page.callMethod('onHide');
+  assert.equal(await tabBarHidden(), false);
+  await page.callMethod('onShow');
+  assert.equal(await tabBarHidden(), true);
+  await (await profile.$('.profile-cancel')).tap();
+  assert.equal(await tabBarHidden(), false);
+  await edit.tap();
+  assert.doesNotMatch(await (await profile.$('.profile-form')).text(), /点击使用微信头像|确认后用于公开的书友点评/);
   const avatarSize = await (await profile.$('.avatar-picker')).size();
   assert.ok(Math.abs(Number(avatarSize.width) - Number(avatarSize.height)) < 1, JSON.stringify(avatarSize));
   await mini.screenshot({ path: path.join(folder, 'profile-editor.png') });
   await (await profile.$('.nickname-input')).input('杏林读书人');
   await (await profile.$('.profile-save')).tap();
   await page.waitFor(async () => (await page.data('user')).nickname === '杏林读书人');
-  checks.push('资料编辑保存并更新个人中心');
+  assert.equal(await profile.$('.profile-dialog'), null);
+  assert.equal(await tabBarHidden(), false);
+  checks.push('头像行右上角编辑入口打开弹窗，保存后更新个人中心，弹窗无多余提示');
   console.log('Checking meridian grid');
   page = await mini.navigateTo('/pages/meridians/detail/detail?id=1');
   await page.waitFor('.point-cell');
@@ -92,6 +122,7 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   const widths = await Promise.all(cells.map(async cell => Number((await cell.size()).width)));
   assert.ok(widths.every(width => Math.abs(width - widths[0]) <= 1), JSON.stringify(widths));
   assert.equal(await (await page.$('.hero-name')).property('userSelect'), true);
+  await checkDisclaimer(page);
   await mini.screenshot({ path: path.join(folder, 'meridian.png') });
   checks.push('穴位表末行与所有单元格等宽');
   console.log('Checking chapter comments');
@@ -102,19 +133,26 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   }
   const comments = await page.$('content-comments');
   assert.match(await (await comments.$('.comments-heading')).text(), /书友点评/);
+  assert.doesNotMatch(await (await comments.$('.comments')).text(), /分享你的阅读心得，点评公开展示/);
+  const composerProfile = await comments.$('reader-profile');
+  assert.equal(await composerProfile.$('.profile-edit'), null);
   const width = Number((await page.size()).width);
   const offset = await (await comments.$('.comments')).offset();
   assert.ok(Number(offset.left) < width * 0.05, JSON.stringify(offset));
+  assert.ok(Number(offset.left) >= width * 0.042, JSON.stringify(offset));
   await (await page.$('.reader-scroll')).scrollTo(0, 400);
   await mini.screenshot({ path: path.join(folder, 'chapter-comments.png') });
-  checks.push('章节正文解说可选中，书友点评左右留白缩小');
+  checks.push('章节正文解说可选中，书友点评适度增加左右留白，发表区无资料编辑入口和多余说明');
   for (const [kind, selectors] of [['cases',['.detail-title','.original-line']], ['prescriptions',['.detail-title','.prescription-content']], ['acupoints',['.detail-title','.acupoint-content']]]) {
     page = await mini.navigateTo('/pages/' + kind + '/detail/detail?id=1');
     await page.waitFor('.detail-title');
     for (const selector of selectors) assert.equal(await (await page.$(selector)).property('userSelect'), true);
+    await checkDisclaimer(page);
+    await (await page.$('scroll-view')).scrollTo(0, 100000);
     await mini.screenshot({ path: path.join(folder, kind + '.png') });
   }
   checks.push('医案、经方和穴位的详情文字可选中');
+  checks.push('医案、经方、经络和穴位的平台内容说明位于完整点评列表之后');
   assert.equal(exceptions.length, 0, JSON.stringify(exceptions));
   const report = { mockedApi: true, actualWeChatProfileAndClipboardVerified: false, checks, cellWidths: widths, exceptions };
   fs.writeFileSync(path.join(folder, 'verification.json'), JSON.stringify(report, null, 2));
@@ -124,6 +162,6 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   if (mini) {
     const info = await mini.callWxMethod('getStorageInfoSync');
     for (const key of info.keys.filter(key => key.startsWith(storagePrefix))) await mini.callWxMethod('removeStorageSync', key);
-    await mini.disconnect();
+    await mini.close();
   }
 });

@@ -1,6 +1,7 @@
 Component({
   data: {
     selected: 0,
+    hidden: false,
     tabs: [
       { text: '经典', pagePath: '/pages/home/home', key: 'home' },
       { text: '笔记', pagePath: '/pages/notes/index/index', key: 'note' },

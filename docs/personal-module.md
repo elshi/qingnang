@@ -80,6 +80,26 @@ php artisan migrate --force --path=database/migrations/2026_11_28_010000_create_
 
 Docker构建上下文排除本机密钥、私人数据库连接文件、缓存、测试数据及小程序目录；镜像中允许PHP运行账号重建Laravel启动缓存。当前 MySQL 5.7 在严格模式下要求会话时间字段使用 `DATETIME`，迁移文件已同步调整。
 
+## 头像保存提示“头像存储尚未配置”
+
+这条提示来自 `POST /api/personal/profile/avatar-upload`。头像本地预览成功不代表已上传；后端缺少下列任一配置时会拒绝生成上传凭证。2026-11-28 本地运行配置检查中四项均缺失，线上实际值仍需在服务运行环境检查。
+
+在实际承接小程序请求的云托管服务版本中配置以下环境变量（填写真实值，密钥仅保存在后端环境中）：
+
+```dotenv
+PERSONAL_COS_BUCKET=存储桶完整名称（包含APPID后缀）
+PERSONAL_COS_REGION=存储桶地域（例如ap-guangzhou）
+PERSONAL_COS_SECRET_ID=具有该桶访问权限的SecretId
+PERSONAL_COS_SECRET_KEY=对应的SecretKey
+```
+
+1. 为该密钥授权目标桶 `avatars/*` 路径的 `cos:PostObject`、`cos:HeadObject` 和 `cos:PutObjectACL`，以支持表单上传、保存前校验及头像对象的公有读权限。桶本身保持私有，反馈截图继续使用私有 ACL。COS 表单上传及 ACL 字段见[官方文档](https://cloud.tencent.com/document/product/436/14690)。
+2. 将 `https://完整桶名.cos.地域.myqcloud.com` 加入小程序的 uploadFile、downloadFile 合法域名。
+3. 发布带有这些环境变量的后端版本并切换实际流量；如启用了 Laravel 配置缓存，在该运行环境执行 `php artisan config:clear` 后重新生成缓存或重启服务。仅修改本机配置无法修复线上版本。[云托管环境变量说明](https://cloud.tencent.com/document/product/876/46901)。
+4. 在服务运行环境执行 `php artisan personal:check`，确认存储配置已识别；再用真机选择头像、保存、退出重进，并检查点评中的头像。该命令只检查配置是否存在，不能代替 COS 权限和实际上传验证。
+
+配置生效前，可取消本次编辑、重新打开编辑框，只修改昵称后保存。不要把微信返回的临时头像路径直接当作永久头像保存。
+
 ## 旧数据与兼容
 
 - 首次登录导入该账号及游客的旧正式记录；收到服务器确认后才移除已导入的游客条目，防止重复导入其他账号。

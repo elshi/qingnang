@@ -41,8 +41,8 @@
       </view>
       <learning-actions type="meridian" item="{{item}}" />
       <text wx:if="{{item.atlas_credit}}" class="selectable-block credit" user-select="{{true}}">{{item.atlas_credit}}</text>
-      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       <content-comments type="meridian" item="{{item}}" />
+      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
     </block>
   </scroll-view>
 </view>

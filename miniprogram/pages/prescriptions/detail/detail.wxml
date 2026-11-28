@@ -22,8 +22,8 @@
       </view>
       <text wx:if="{{!sections.length}}" class="selectable-block detail-card detail-content" user-select="{{true}}">暂无详细内容</text>
       <text class="selectable-block prescription-source" user-select="{{true}}">文献位置：{{sourceLocation}}</text>
-      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       <content-comments type="prescription" item="{{item}}" />
+      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       </block>
     </block>
   </scroll-view>
