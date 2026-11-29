@@ -34,18 +34,22 @@ class MeridianController extends Controller
         try {
             $page = (int) ($request->input('page') ?: 1);
             $pageSize = (int) ($request->input('page_size') ?: 20);
-            $query = Meridian::query();
+            $model = new Meridian;
+            $fields = array_values(array_intersect(self::FIELDS, $model->catalogColumns()));
+            $searchFields = array_values(array_intersect(self::SEARCH_FIELDS, $fields));
+            $query = $model->newQuery();
             foreach ($this->keywords($request->input('keyword')) as $keyword) {
-                $query->where(function ($search) use ($keyword) {
-                    foreach (self::SEARCH_FIELDS as $index => $field) {
+                $query->where(function ($search) use ($keyword, $searchFields) {
+                    foreach ($searchFields as $index => $field) {
                         $method = $index === 0 ? 'where' : 'orWhere';
                         $search->{$method}($field, 'like', '%' . $keyword . '%');
                     }
                 });
             }
             $total = (clone $query)->count();
-            $items = $query->orderBy('item_order')->orderBy('meridian_id')
-                ->forPage($page, $pageSize)->get(self::FIELDS)
+            if (in_array('item_order', $fields, true)) $query->orderBy('item_order');
+            $items = $query->orderBy('meridian_id')
+                ->forPage($page, $pageSize)->get($fields)
                 ->map(function (Meridian $record) { return $this->listItem($record); })->values();
 
             return $this->success([
@@ -62,12 +66,15 @@ class MeridianController extends Controller
         if (!$this->validId($id)) return $this->error('经络 ID 无效', 422);
 
         try {
-            $record = Meridian::query()->select(self::FIELDS)->find((int) $id);
+            $model = new Meridian;
+            $fields = array_intersect(array_merge(self::FIELDS, ['classic_interpretation']), $model->catalogColumns());
+            $record = $model->newQuery()->select(array_values($fields))->find((int) $id);
             if (!$record) return $this->error('未找到该经络', 404);
             return $this->success(array_merge($this->listItem($record), MeridianAtlas::detail((int)$record->meridian_id), [
                 'indications' => PlainText::clean($record->indications),
                 'measured' => PlainText::clean($record->measured),
                 'acupoints' => PlainText::clean($record->acupoints),
+                'classic_interpretation' => $record->classic_interpretation,
             ]));
         } catch (Throwable $error) {
             return $this->databaseError($error);

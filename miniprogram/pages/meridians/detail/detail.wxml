@@ -37,6 +37,19 @@
         </view>
         <text class="point-source" wx:if="{{item.point_source}}" user-select="{{true}}">{{item.point_source}}</text>
       </view>
+      <view wx:if="{{item.classic_interpretation}}" class="folio classic-card">
+        <view class="section-heading">
+          <text user-select="{{true}}">典籍解读</text>
+          <button class="classic-toggle" bindtap="toggleOriginal">{{originalExpanded ? '收起原文 ﹀' : '读原文 ›'}}</button>
+        </view>
+        <view class="classic-quote">
+          <text class="selectable-block" user-select="{{true}}">{{originalExpanded ? item.classic_interpretation.original_text : '“' + item.classic_interpretation.excerpt + '”'}}</text>
+          <text class="classic-source" user-select="{{true}}">{{item.classic_interpretation.source}}{{originalExpanded ? ' 循行原文' : ' 节选'}}</text>
+        </view>
+        <view wx:for="{{item.classic_interpretation.notes}}" wx:key="title" wx:for-item="note" class="classic-note">
+          <text user-select="{{true}}"><text class="classic-label">{{note.title}}　</text>{{note.text}}</text>
+        </view>
+      </view>
       <view wx:for="{{sections}}" wx:key="title" wx:for-item="section" class="folio">
         <view class="section-heading"><text user-select="{{true}}">{{section.title}}</text></view>
         <text class="source" wx:if="{{section.source}}" user-select="{{true}}">{{section.source}}</text>

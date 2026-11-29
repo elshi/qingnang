@@ -9,7 +9,7 @@ Page({
   behaviors: [require('../../../utils/detail-writing')],
   onShareAppMessage() { return contentShare('meridian', this.data.item); },
   data: {
-    item: null, sections: [], plates: [], activePlate: 0, rows: [], pointTotal: 0,
+    item: null, sections: [], originalExpanded: false, plates: [], activePlate: 0, rows: [], pointTotal: 0,
     loading: true, error: '', pointsLoading: false, pointsError: '',
     disclaimer: getApp().getDisclaimer()
   },
@@ -38,7 +38,9 @@ Page({
       }
       const item = await getMeridianDetail(this.meridianId);
       if (this.detailRequest !== token) return;
-      const sections = (item.sections || []).map((s) => ({ title: s.title, source: s.source, content: s.text }));
+      const sections = (item.sections || [])
+        .filter(section => !item.classic_interpretation || section.title !== '循行原文')
+        .map(s => ({ title: s.title, source: s.source, content: s.text }));
       const legacy = [['indications','主治'], ['measured','分寸歌']];
       if (!item.related_points) legacy.push(['acupoints','腧穴']);
       legacy.forEach(([field,title]) => {
@@ -46,7 +48,7 @@ Page({
       });
       const plates = item.plates || [];
       const points = item.related_points || [];
-      this.setData({ item, sections, plates, activePlate: plates.length > 1 ? 1 : 0, loading: false,
+      this.setData({ item, sections, plates, originalExpanded: false, activePlate: plates.length > 1 ? 1 : 0, loading: false,
         rows: pointRowsFromPoints(points), pointTotal: points.length });
       if (!Array.isArray(item.related_points)) this.loadPoints();
       this.loadVisiblePlates();
@@ -67,6 +69,9 @@ Page({
     } catch (error) {
       if (this.pointsRequest === token) this.setData({ pointsLoading: false, pointsError: error.message || '穴位加载失败' });
     }
+  },
+  toggleOriginal() {
+    this.setData({ originalExpanded: !this.data.originalExpanded });
   },
   choosePlate(event) {
     this.setData({ activePlate: Number(event.currentTarget.dataset.index) });

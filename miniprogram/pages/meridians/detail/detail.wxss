@@ -31,3 +31,23 @@
 .point-source{display:block;margin-top:12rpx;color:#85745f;font-size:19rpx}
 .credit{margin:30rpx 36rpx 0;text-align:center;font-size:18rpx}.inline-state{text-align:center;font-size:24rpx}
 
+.classic-card .classic-toggle {
+  margin: 0;
+  padding: 8rpx 4rpx 8rpx 16rpx;
+  min-width: 0;
+  width: auto;
+  color: #705d42;
+  background: transparent;
+  font: 400 25rpx/1.5 sans-serif;
+}
+.classic-toggle::after { border: 0; }
+.classic-quote {
+  padding: 20rpx 22rpx;
+  border-left: 5rpx solid #a5533e;
+  background: #f0eadf;
+  color: #473c2d;
+  font: 31rpx/1.8 serif;
+}
+.classic-source { display: block; margin-top: 8rpx; color: #716551; font: 23rpx/1.5 sans-serif; }
+.classic-note { margin-top: 16rpx; color: #483f33; font: 28rpx/1.8 sans-serif; }
+.classic-label { color: #33464a; font-weight: 600; }

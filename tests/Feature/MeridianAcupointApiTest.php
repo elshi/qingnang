@@ -11,6 +11,40 @@ use Tests\TestCase;
 
 class MeridianAcupointApiTest extends TestCase
 {
+    public function test_classics_on_trimmed_catalog_are_complete_and_preserve_later_edits()
+    {
+        Schema::drop('t_meridians');
+        Schema::create('t_meridians', function (Blueprint $table) {
+            $table->unsignedInteger('meridian_id')->primary();
+            $table->text('name');
+        });
+        require_once database_path('migrations/2026_11_29_000000_add_meridian_classic_interpretation.php');
+        (new \AddMeridianClassicInterpretation)->up();
+        $channels = json_decode(file_get_contents(database_path('atlas/channels.json')), true);
+        foreach ($channels as $index => $channel) {
+            DB::table('t_meridians')->insert(['meridian_id' => 100 - $index, 'name' => $channel['title']]);
+        }
+        $this->artisan('meridians:import-classics')->assertExitCode(0);
+        foreach ($channels as $index => $channel) {
+            $item = $this->getJson('/api/meridians/'.(100 - $index))->assertOk()->json('data');
+            $entry = $item['classic_interpretation'];
+            $this->assertSame($channel['sections'][0]['text'], $entry['original_text']);
+            $this->assertSame($channel['sections'][0]['source'], $entry['source']);
+            $this->assertStringContainsString($entry['excerpt'], $entry['original_text']);
+            $this->assertCount(2, $entry['notes']);
+        }
+        $page = $this->getJson('/api/meridians?keyword='.urlencode('带脉'))->assertOk()->json('data');
+        $this->assertSame(1, $page['total']);
+        $this->assertArrayNotHasKey('classic_interpretation', $page['items'][0]);
+        $lung = Meridian::findOrFail(100);
+        $edited = $lung->classic_interpretation;
+        $edited['notes'][0]['text'] = '人工校订';
+        $lung->classic_interpretation = $edited;
+        $lung->save();
+        $this->artisan('meridians:import-classics')->assertExitCode(0);
+        $this->assertSame($edited, $lung->fresh()->classic_interpretation);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
