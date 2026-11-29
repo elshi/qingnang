@@ -115,6 +115,9 @@ async function checkWriting(page, { reader = false, hasRelatedNotes = false } = 
   assert.ok(await entry.$('.comments-write-icon'));
   await entry.tap();
   await page.waitFor(async () => (await writer.data('mode')) === 'comment');
+  const content = await writer.$('.writing-content');
+  assert.ok(await content.property('autoFocus'));
+  assert.ok(await content.property('focus'));
   assert.ok((await scroll.size()).height < originalHeight);
   assert.equal(await scroll.property('scrollY'), true);
   assert.equal(await writer.$('.writing-identity'), null);

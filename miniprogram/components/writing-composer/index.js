@@ -3,7 +3,7 @@ const store = require('../../utils/learning-store');
 Component({
   properties: { type: String, item: Object, chapter: Object },
   data: {
-    mode: '', resumeMode: '', loggedIn: false,
+    mode: '', resumeMode: '', loggedIn: false, focusContent: false,
     title: '', content: '', length: 0, busy: false, error: '', draftStatus: '', conflict: false,
     keyboardInset: 0, keyboardActive: false, scrollField: ''
   },
@@ -52,12 +52,12 @@ Component({
       this.stopKeyboard();
       this.session = ref ? this.sessions.get(key) || { key, owner, ref, comment: { content: '' }, note: null, resumeMode: '' } : null;
       if (this.session) this.sessions.set(key, this.session);
-      this.showMode(ref ? keepMode : '');
+      this.showMode(ref ? keepMode : '', Boolean(keepMode));
     },
     current(session) {
       return Boolean(session && !this.disposed && this.session === session && session.owner === store.scope());
     },
-    showMode(mode) {
+    showMode(mode, focusOnOpen = false) {
       const session = this.session;
       const loggedIn = Boolean(store.account());
       let editor;
@@ -65,12 +65,28 @@ Component({
       if (mode === 'note' && loggedIn) editor = this.openNote(session);
       const value = mode === 'note' ? editor?.value : editor;
       if (mode && loggedIn) this.startKeyboard();
+      const keyboard = this.keyboard;
+      const requestFocus = Boolean(focusOnOpen && keyboard && !editor?.busy);
+      if (requestFocus) keyboard.openingFocus = true;
       this.setData({
         mode, resumeMode: session?.resumeMode || '',
+        ...(focusOnOpen || !mode ? { focusContent: requestFocus } : {}),
         title: value?.title || '', content: value?.content || '', length: (value?.content || '').length,
         busy: Boolean(editor?.busy || (!loggedIn && this.loginTask)), error: editor?.error || '',
         draftStatus: editor?.status || '', conflict: Boolean(editor?.conflict),
         scrollField: editor?.error ? 'writing-feedback' : this.data.scrollField
+      }, () => {
+        if (!requestFocus || this.keyboard !== keyboard || !keyboard.openingFocus) return;
+        // Allow one more focus transition if the native keyboard missed the first layout.
+        keyboard.focusTimer = setTimeout(() => {
+          if (!keyboard.openingFocus || this.keyboard !== keyboard || !this.current(session) || this.data.busy) return;
+          this.setData({ focusContent: false }, () => {
+            if (keyboard.openingFocus && this.keyboard === keyboard && this.current(session) && !this.data.busy) {
+              this.setData({ focusContent: true });
+            }
+            keyboard.openingFocus = false;
+          });
+        }, 400);
       });
     },
     open(mode) {
@@ -79,7 +95,7 @@ Component({
       this.rememberResume();
       this.flushDraft(this.session);
       this.stopKeyboard();
-      this.showMode(mode);
+      this.showMode(mode, true);
     },
     resume() { this.open(this.data.resumeMode); },
     collapse() {
@@ -125,25 +141,35 @@ Component({
     stopKeyboard() {
       const state = this.keyboard;
       this.keyboard = null;
+      clearTimeout(state?.focusTimer);
       if (state?.listener) wx.offKeyboardHeightChange(state.listener);
       if (state?.resizeListener) wx.offWindowResize(state.resizeListener);
       if (state?.height || state?.field) wx.hideKeyboard({ fail() {} });
-      if (!this.disposed && (this.data.keyboardActive || this.data.scrollField)) {
-        this.setData({ keyboardInset: 0, keyboardActive: false, scrollField: '' });
+      if (!this.disposed && (this.data.keyboardActive || this.data.scrollField || this.data.focusContent)) {
+        this.setData({ keyboardInset: 0, keyboardActive: false, scrollField: '', focusContent: false });
       }
     },
     focus(event) {
       const state = this.keyboard;
       if (!state) return;
       state.field = event.currentTarget.dataset.field;
+      if (event.detail?.height > 0) this.applyKeyboardHeight(event.detail.height, state);
+      if (state.field !== 'writing-content' || state.height) state.openingFocus = false;
       if (state.height) this.setData({ scrollField: state.field });
     },
+    blurContent() {
+      const state = this.keyboard;
+      if (state?.field !== 'writing-content') return;
+      state.field = '';
+      if (this.data.focusContent) state.openingFocus = false;
+    },
     keyboardChanged(event) {
-      if (!this.keyboard?.listener) this.applyKeyboardHeight(event.detail.height);
+      this.applyKeyboardHeight(event.detail.height);
     },
     applyKeyboardHeight(height, state = this.keyboard) {
       if (!state || this.keyboard !== state) return;
       state.height = Math.max(0, Number(height) || 0);
+      if (state.height && state.field === 'writing-content') state.openingFocus = false;
       this.layoutKeyboard(state);
     },
     layoutKeyboard(state) {
@@ -204,6 +230,7 @@ Component({
     input(event) {
       const session = this.session;
       if (!this.current(session) || this.data.busy) return;
+      if (this.keyboard) this.keyboard.openingFocus = false;
       const text = event.detail.value;
       if (this.data.mode === 'comment') {
         session.comment.content = text;

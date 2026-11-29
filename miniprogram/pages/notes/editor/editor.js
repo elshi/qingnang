@@ -1,7 +1,7 @@
 const store = require('../../../utils/learning-store');
 Page({
   data: { key: '', title: '', content: '', ref: null, refLabel: '',
-    busy: true, draftStatus: '', error: '', conflict: false, pickerOpen: false, choices: [], choiceKeyword: '' },
+    busy: true, focusContent: false, draftStatus: '', error: '', conflict: false, pickerOpen: false, choices: [], choiceKeyword: '' },
   async onLoad(options = {}) {
     try { await store.requireLogin(); } catch (error) { this.setData({ error: error.message }); return; }
     this.owner = store.scope();
@@ -21,7 +21,9 @@ Page({
     this.createdAt = value.createdAt || Date.now();
     this.setData({ key, title: value.title || '', content: value.content || '', ref: value.ref || null,
       refLabel: this.label(value.ref), busy: false, draftStatus: draft ? '已恢复草稿' : '',
-      conflict: Boolean(saved && this.version !== saved.version) });
+      conflict: Boolean(saved && this.version !== saved.version) }, () => {
+      if (!key && !this.disposed) this.setData({ focusContent: true });
+    });
     this.initial = JSON.stringify(this.note());
   },
   label(ref) { return ref ? [ref.source, ref.title].filter(Boolean).join(' · ') : '选择要关联的经典原文'; },

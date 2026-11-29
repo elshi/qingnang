@@ -7,7 +7,7 @@
     <block wx:if="{{loggedIn}}">
       <scroll-view class="writing-body" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}" scroll-into-view="{{scrollField}}">
         <input wx:if="{{mode === 'note'}}" id="writing-title" class="writing-title" data-field="writing-title" value="{{title}}" maxlength="80" placeholder="笔记标题" placeholder-class="writing-placeholder" disabled="{{busy}}" adjust-position="{{false}}" bindfocus="focus" bindkeyboardheightchange="keyboardChanged" bindinput="input" />
-        <textarea id="writing-content" class="writing-content" data-field="writing-content" value="{{content}}" maxlength="{{mode === 'note' ? 20000 : 1000}}" placeholder="{{mode === 'note' ? '记录阅读心得与思考…' : '写下你的理解与思考…'}}" placeholder-class="writing-placeholder" disabled="{{busy}}" adjust-position="{{false}}" show-confirm-bar="{{false}}" bindfocus="focus" bindkeyboardheightchange="keyboardChanged" bindinput="input" />
+        <textarea auto-focus="{{focusContent}}" focus="{{focusContent}}" id="writing-content" class="writing-content" data-field="writing-content" value="{{content}}" maxlength="{{mode === 'note' ? 20000 : 1000}}" placeholder="{{mode === 'note' ? '记录阅读心得与思考…' : '写下你的理解与思考…'}}" placeholder-class="writing-placeholder" disabled="{{busy}}" adjust-position="{{false}}" show-confirm-bar="{{false}}" bindfocus="focus" bindblur="blurContent" bindkeyboardheightchange="keyboardChanged" bindinput="input" />
         <view wx:if="{{error || conflict}}" id="writing-feedback" class="writing-feedback">
           <text wx:if="{{error}}" class="writing-error" aria-role="alert">{{error}}</text>
           <button wx:if="{{conflict}}" class="writing-recover" bindtap="saveAsNew" disabled="{{busy}}">保留当前内容，另存为新笔记</button>

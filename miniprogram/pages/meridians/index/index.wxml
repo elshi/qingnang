@@ -4,7 +4,7 @@
   <block wx:elif="{{group}}">
     <view class="atlas-switch" aria-role="tablist" aria-label="经络分类">
       <button wx:for="{{groups}}" wx:key="key" class="atlas-tab {{group.key === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="selectTab" aria-role="tab" aria-selected="{{group.key === item.key}}" hover-class="atlas-tab--pressed">
-        <text>{{item.label}}</text><text class="atlas-tab-count">{{item.items.length}}</text>
+        <text>{{item.label}}</text>
       </button>
     </view>
     <view class="atlas-heading">

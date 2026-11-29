@@ -24,7 +24,7 @@ function harness(extra = {}, wxExtra = {}) {
       setTimeout, clearTimeout,
       wx: { showToast: value => toast.push(value), hideKeyboard() {}, showModal: options => options.success({ confirm: true }), ...wxExtra } });
     const component = { ...definition.methods, ready: true, data: { ...structuredClone(definition.data), ...inputData },
-      triggerEvent, setData(patch) { Object.assign(this.data, patch); } };
+      triggerEvent, setData(patch, rendered) { Object.assign(this.data, patch); rendered?.(); } };
     return { component, definition };
   }
   const list = mount('content-comments');
@@ -37,6 +37,40 @@ function harness(extra = {}, wxExtra = {}) {
 }
 const input = (writer, value, field = 'writing-content') => writer.input({
   detail: { value }, currentTarget: { dataset: { field } }
+});
+
+test('the first comment tap requests focus while opening and retries a missed keyboard once', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { writer } = harness();
+  const updates = [];
+  const setData = writer.setData.bind(writer);
+  writer.setData = (patch, rendered) => { updates.push(patch); setData(patch, rendered); };
+  writer.open('comment');
+  assert.ok(updates.some(patch => patch.mode === 'comment' && patch.focusContent === true));
+  updates.length = 0;
+  writer.focus({ currentTarget: { dataset: { field: 'writing-content' } }, detail: { height: 0 } });
+  t.mock.timers.tick(1000);
+  assert.deepEqual(updates.map(patch => patch.focusContent), [false, true]);
+  t.mock.timers.tick(1000);
+  assert.equal(updates.length, 2);
+});
+
+test('opening focus cannot reopen a dismissed keyboard or a closed composer', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { writer } = harness();
+  writer.open('comment');
+  writer.focus({ currentTarget: { dataset: { field: 'writing-content' } }, detail: { height: 300 } });
+  assert.equal(writer.data.keyboardActive, true);
+  writer.keyboardChanged({ detail: { height: 0 } });
+  writer.blurContent();
+  const renders = t.mock.method(writer, 'setData');
+  t.mock.timers.tick(1000);
+  assert.equal(renders.mock.callCount(), 0);
+  writer.collapse();
+  writer.open('comment');
+  writer.collapse();
+  t.mock.timers.tick(1000);
+  assert.equal(writer.data.focusContent, false);
 });
 
 test('the first global keyboard event reserves space before the input focus arrives', () => {
