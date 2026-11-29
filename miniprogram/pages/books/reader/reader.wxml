@@ -98,25 +98,34 @@
   <view class="settings-panel {{settingsVisible ? 'settings-panel--visible' : ''}}" catchtap="noop">
     <view class="panel-head settings-panel__head">
       <view class="panel-title">阅读设置</view>
-      <button class="panel-close pressable" catchtap="closePanels">×</button>
+      <button class="panel-close pressable" catchtap="closePanels" aria-label="关闭阅读设置">×</button>
     </view>
     <scroll-view class="settings-panel__body" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
       <view class="setting-row">
         <text class="setting-label" user-select="{{true}}">主题</text>
         <view class="setting-options">
-          <button wx:for="{{themes}}" wx:key="key" class="setting-option theme-option theme-option--{{item.key}} {{theme === item.key ? 'setting-option--active' : ''}}" data-value="{{item.key}}" catchtap="selectTheme">{{item.label}}</button>
+          <button wx:for="{{themes}}" wx:key="key" class="setting-option theme-option theme-option--{{item.key}} {{theme === item.key ? 'setting-option--active' : ''}}" data-value="{{item.key}}" catchtap="selectTheme" aria-label="{{item.label + (theme === item.key ? '，已选中' : '')}}">
+            <text>{{item.label}}</text>
+            <view wx:if="{{theme === item.key}}" class="setting-option__check" aria-hidden="true"></view>
+          </button>
         </view>
       </view>
       <view class="setting-row">
         <text class="setting-label" user-select="{{true}}">字号</text>
         <view class="setting-options">
-          <button wx:for="{{fontSizes}}" wx:key="value" class="setting-option {{fontSize === item.value ? 'setting-option--active' : ''}}" data-value="{{item.value}}" catchtap="selectFontSize">{{item.label}}</button>
+          <button wx:for="{{fontSizes}}" wx:key="value" class="setting-option {{fontSize === item.value ? 'setting-option--active' : ''}}" data-value="{{item.value}}" catchtap="selectFontSize" aria-label="{{item.label + (fontSize === item.value ? '，已选中' : '')}}">
+            <text>{{item.label}}</text>
+            <view wx:if="{{fontSize === item.value}}" class="setting-option__check" aria-hidden="true"></view>
+          </button>
         </view>
       </view>
       <view class="setting-row">
         <text class="setting-label" user-select="{{true}}">行距</text>
         <view class="setting-options">
-          <button wx:for="{{lineHeights}}" wx:key="value" class="setting-option {{lineHeight === item.value ? 'setting-option--active' : ''}}" data-value="{{item.value}}" catchtap="selectLineHeight">{{item.label}}</button>
+          <button wx:for="{{lineHeights}}" wx:key="value" class="setting-option {{lineHeight === item.value ? 'setting-option--active' : ''}}" data-value="{{item.value}}" catchtap="selectLineHeight" aria-label="{{item.label + (lineHeight === item.value ? '，已选中' : '')}}">
+            <text>{{item.label}}</text>
+            <view wx:if="{{lineHeight === item.value}}" class="setting-option__check" aria-hidden="true"></view>
+          </button>
         </view>
       </view>
     </scroll-view>

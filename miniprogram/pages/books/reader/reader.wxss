@@ -503,6 +503,10 @@
   min-height: 92rpx;
 }
 
+.settings-panel__head .panel-close {
+  margin: 0 0 0 auto !important;
+}
+
 .settings-panel__body {
   flex: 1;
   min-height: 0;
@@ -534,9 +538,14 @@
 }
 
 .setting-option {
+  display: flex;
   flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
   min-width: 0;
   height: 54rpx;
+  margin: 0;
   border: 1rpx solid var(--reader-border);
   border-radius: 27rpx;
   color: var(--reader-text);
@@ -550,6 +559,16 @@
   border-color: var(--reader-accent);
   color: var(--reader-accent);
   font-weight: 600;
+}
+
+.setting-option__check {
+  flex: none;
+  width: 10rpx;
+  height: 16rpx;
+  margin-top: -4rpx;
+  border: solid var(--reader-accent);
+  border-width: 0 3rpx 3rpx 0;
+  transform: rotate(45deg);
 }
 
 .theme-option--paper {

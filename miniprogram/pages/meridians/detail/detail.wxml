@@ -10,7 +10,10 @@
         <text wx:if="{{item.route || item.english_name}}" class="hero-route" user-select="{{true}}">{{item.route || item.english_name}}</text>
       </view>
       <view wx:if="{{plates.length}}" class="folio">
-        <view class="section-heading"><text user-select="{{true}}">高清图谱</text><button class="zoom" bindtap="previewPlate">放大查看 ↗</button></view>
+        <view class="section-heading">
+          <text user-select="{{true}}">高清图谱</text>
+          <button class="zoom" bindtap="previewPlate"><view class="zoom-icon" aria-hidden="true"></view><text>放大查看</text></button>
+        </view>
         <view wx:if="{{plates[activePlate].failed}}" class="plate-error"><button bindtap="retryImage">重新加载图谱</button></view>
         <image wx:elif="{{plates[activePlate].src}}" class="plate" src="{{plates[activePlate].src}}" data-url="{{plates[activePlate].preview_url}}" binderror="imageError" bindtap="previewPlate" mode="widthFix" aria-label="{{plates[activePlate].title}}，点击放大" />
         <image wx:if="{{item.atlas_key === 'lung' && activePlate === 1 && plates[2].src && !plates[2].failed}}" class="plate" src="{{plates[2].src}}" data-index="{{2}}" data-url="{{plates[2].preview_url}}" bindtap="previewPlate" binderror="imageError" mode="widthFix" aria-label="前臂与手，点击放大" />
