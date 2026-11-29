@@ -58,11 +58,23 @@ Page({
         item.five ? `五行 ${item.five}` : '',
         item.abbreviation ? `简称 ${item.abbreviation}` : ''
       ].filter((value) => String(value || '').trim()).map((value, index) => ({ key: index, value }));
-      this.setData({ item, sections, meta, locationDiagram, locationImage, loading: false });
+      const guide = item.study_guide;
+      const metaLine = guide ? [...new Set([item.specificpoint, item.fivepoint, item.position, guide.distribution].filter(Boolean))].join(' · ') : '';
+      const chainNames = (item.adjacent_points || []).map(point => point.name).join('、');
+      this.setData({ item, sections, meta, metaLine, chainNames, classicExpanded: false, locationDiagram, locationImage, loading: false });
     } catch (error) {
       if (requestId !== this.requestId || this.unloaded) return;
       this.setData({ loading: false, error: error.message || '穴位详情加载失败，请稍后重试' });
     }
+  },
+  toggleClassic() { this.setData({ classicExpanded: !this.data.classicExpanded }); },
+  openChannel() {
+    const id = this.data.item.channel_id;
+    if (id != null) wx.navigateTo({ url: '/pages/meridians/detail/detail?id=' + encodeURIComponent(id) });
+  },
+  openNeighbor(event) {
+    const id = event.currentTarget.dataset.id;
+    if (id != null && String(id) !== this.acupointId) wx.navigateTo({ url: '/pages/acupoints/detail/detail?id=' + encodeURIComponent(id) });
   },
   previewLocationImage() {
     const plate = this.data.item && this.data.item.atlas_plate;

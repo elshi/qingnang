@@ -16,13 +16,14 @@ class AcupointController extends Controller
         'acupoint_id', 'name', 'pinyin', 'alias', 'adscription', 'indications',
         'locate', 'acupoints', 'acupuncture', 'precautions', 'points', 'notes',
         'meridian', 'pulse', 'fivepoint', 'specificpoint', 'position', 'five',
-        'abbreviation', 'item_order',
+        'abbreviation', 'item_order', 'standard_location', 'body_region', 'point_code', 'traditional_summary',
     ];
 
     private const SEARCH_FIELDS = [
         'name', 'pinyin', 'alias', 'adscription', 'indications', 'locate',
         'acupoints', 'acupuncture', 'precautions', 'points', 'notes', 'meridian',
         'pulse', 'fivepoint', 'specificpoint', 'position', 'five', 'abbreviation',
+        'point_code', 'body_region', 'standard_location', 'traditional_summary',
     ];
 
     public function index(Request $request)
@@ -39,6 +40,9 @@ class AcupointController extends Controller
             $page = (int) ($request->input('page') ?: 1);
             $pageSize = (int) ($request->input('page_size') ?: 20);
             $query = Acupoint::query();
+            $columns = (new Acupoint)->catalogColumns();
+            $fields = array_values(array_intersect(self::FIELDS, $columns));
+            $searchFields = array_values(array_intersect(self::SEARCH_FIELDS, $columns));
             if ($request->filled('channel')) {
                 $channel = trim((string) $request->input('channel'));
                 $query->where(function ($scope) use ($channel) {
@@ -46,8 +50,8 @@ class AcupointController extends Controller
                 });
             }
             foreach ($this->keywords($request->input('keyword')) as $keyword) {
-                $query->where(function ($search) use ($keyword) {
-                    foreach (self::SEARCH_FIELDS as $index => $field) {
+                $query->where(function ($search) use ($keyword, $searchFields) {
+                    foreach ($searchFields as $index => $field) {
                         $method = $index === 0 ? 'where' : 'orWhere';
                         $search->{$method}($field, 'like', '%' . $keyword . '%');
                     }
@@ -55,7 +59,7 @@ class AcupointController extends Controller
             }
             $total = (clone $query)->count();
             $items = $query->orderBy('item_order')->orderBy('acupoint_id')
-                ->forPage($page, $pageSize)->get(self::FIELDS)
+                ->forPage($page, $pageSize)->get($fields)
                 ->map(function (Acupoint $record) { return $this->listItem($record); })->values();
 
             return $this->success([
@@ -73,11 +77,27 @@ class AcupointController extends Controller
 
         try {
             $imageBase = $this->imageBaseUrl();
-            $fields = $imageBase ? array_merge(self::FIELDS, ['pictures']) : self::FIELDS;
-            $record = Acupoint::query()->select($fields)->find((int) $id);
+            $record = Acupoint::query()->find((int) $id);
             if (!$record) return $this->error('未找到该穴位', 404);
             $item = $this->listItem($record);
-            return $this->success(array_merge($item, MeridianAtlas::pointDetail((int) $record->acupoint_id, $item['name']), [
+            $atlas = MeridianAtlas::pointDetail((int) $record->acupoint_id, $item['name']);
+            if ($record->study_guide) {
+                unset($atlas['review']);
+                return $this->success(array_merge($item, $atlas, [
+                    'study_guide' => $record->study_guide,
+                    'standard_location' => $record->standard_location,
+                    'traditional_summary' => $record->traditional_summary,
+                    'position' => $record->body_region,
+                    'specificpoint' => PlainText::clean($record->specificpoint),
+                    'fivepoint' => PlainText::clean($record->fivepoint),
+                    'location_image' => $imageBase ? $this->locationImage($record, $imageBase) : null,
+                    'locate' => $record->standard_location,
+                    'indications' => $record->traditional_summary,
+                    'meridian' => PlainText::clean($record->meridian),
+                    'pulse' => PlainText::clean($record->pulse),
+                ]));
+            }
+            return $this->success(array_merge($item, $atlas, [
                 'alias' => PlainText::clean($record->alias),
                 'adscription' => PlainText::clean($record->adscription),
                 'indications' => PlainText::clean($record->indications),
@@ -128,7 +148,7 @@ class AcupointController extends Controller
         $title = PlainText::clean($record->name) ?: '未命名穴位';
         [$name, $code] = $this->splitTitle($title);
         $summary = '';
-        foreach ([$record->adscription, $record->locate, $record->indications] as $source) {
+        foreach ([$record->standard_location, $record->adscription, $record->locate, $record->indications] as $source) {
             $summary = PlainText::preview($source);
             if ($summary !== '') break;
         }
@@ -138,7 +158,7 @@ class AcupointController extends Controller
             'id' => (int) $record->acupoint_id,
             'title' => $title,
             'name' => $name,
-            'code' => $code,
+            'code' => $record->point_code ?: $code,
             'pinyin' => PlainText::clean($record->pinyin),
             'channel' => $meridian ?: $pulse,
             'summary' => $summary,

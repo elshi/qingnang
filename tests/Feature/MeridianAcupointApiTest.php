@@ -11,6 +11,32 @@ use Tests\TestCase;
 
 class MeridianAcupointApiTest extends TestCase
 {
+    public function test_study_detail_and_search_with_retired_columns()
+    {
+        $profiles = json_decode(file_get_contents(database_path('atlas/acupoint-profiles.json')), true);
+        Schema::drop('t_acupoints');
+        Schema::create('t_acupoints', function (Blueprint $table) {
+            $table->unsignedInteger('acupoint_id')->primary();
+            foreach (['name','meridian','pulse','pinyin','abbreviation','pictures'] as $field) $table->text($field)->nullable();
+            $table->unsignedInteger('item_order')->default(0);
+        });
+        require_once database_path('migrations/2026_11_29_010000_add_acupoint_study_fields.php');
+        (new \AddAcupointStudyFields)->up();
+        foreach (array_keys($profiles) as $index => $name) {
+            DB::table('t_acupoints')->insert(['acupoint_id' => $index+1, 'name' => $name, 'meridian' => $profiles[$name]['channel']]);
+        }
+        $this->artisan('acupoints:import-guides')->assertExitCode(0);
+        $this->artisan('acupoints:import-guides')->assertExitCode(0);
+        $this->assertSame(count($profiles), Acupoint::whereNotNull('study_guide')->count());
+        $list = $this->getJson('/api/acupoints?channel='.urlencode('手阳明大肠经').'&keyword=LI4')->assertOk()->json('data');
+        $this->assertSame(1, $list['total']);
+        $this->assertArrayNotHasKey('study_guide', $list['items'][0]);
+        $this->getJson('/api/acupoints/'.$list['items'][0]['id'])->assertOk()
+            ->assertJsonPath('data.study_guide.classic.source','《灵枢·本输》')
+            ->assertJsonPath('data.position','手背')
+            ->assertJsonPath('data.standard_location',$profiles['合谷']['standard_location']);
+    }
+
     public function test_classics_on_trimmed_catalog_are_complete_and_preserve_later_edits()
     {
         Schema::drop('t_meridians');

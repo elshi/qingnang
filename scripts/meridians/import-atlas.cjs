@@ -50,7 +50,7 @@ function reviewPoint(row) {
   const label = ref.reference + ' §' + ref.section;
   const facts = ref.location_summary || (ref.area + '。' + ref.landmarks.replaceAll(',', '，') + '。');
   const header = '【现行定位】' + label + '\n';
-  if (!(row.locate || '').startsWith(header)) row.locate = header + facts + (row.locate ? '\n\n' + row.locate : '');
+  if ('locate' in row && !(row.locate || '').startsWith(header)) row.locate = header + facts + (row.locate ? '\n\n' + row.locate : '');
   fields.locate = {status:'国标定位已核，历史定位并列保留'};
   for (const field of ['name','pinyin',...(ref.channel ? [row.meridian ? 'meridian':'pulse'] : [])]) fields[field]={status:'国标已核'};
   return { code,name, review:{reference:ref.reference,section:ref.section,url:ref.url,area:ref.area,fields} };
@@ -86,7 +86,7 @@ function plan(before) {
       links.push({meridian_id:id,acupoint_id:point.id,kind:c.kind,point_code:code,display_order:index+1});
       return point.name;
     });
-    if (!row.acupoints) row.acupoints=names.join('、');
+    if ('acupoints' in row && !row.acupoints) row.acupoints=names.join('、');
     entries.push({meridian_id:id,slug:c.key,group_key:c.group,display_order:i+1,
       payload:JSON.stringify({route:c.route,sections:c.sections,code:c.code,color:c.color,kind:c.kind})});
     coverage.push({id,title:c.title,kind:c.kind,points:names.length,plates:plates.length});

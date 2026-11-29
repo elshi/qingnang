@@ -55,16 +55,26 @@ class MeridianAtlas
 
     public static function pointDetail(int $id, string $name): array
     {
-        if (!self::installed('t_acupoint_review')) return [];
         $db = self::connection();
-        $json = $db->table(self::table('t_acupoint_review'))->where('acupoint_id', $id)->value('sources');
-        if (!$json) return [];
-        $review = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        $data = ['review' => $review];
+        $data = [];
+        if (self::installed('t_acupoint_review')) {
+            $json = $db->table(self::table('t_acupoint_review'))->where('acupoint_id', $id)->value('sources');
+            if ($json) $data['review'] = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        }
+        if (!self::installed('t_meridian_atlas') || !self::installed('t_meridian_atlas_points')) return $data;
         $owned = $db->table(self::table('t_meridian_atlas_points').' as p')
             ->join(self::table('t_meridian_atlas').' as a', 'a.meridian_id', '=', 'p.meridian_id')
-            ->where('p.acupoint_id', $id)->where('p.kind', 'owned')->first(['a.slug','p.point_code']);
+            ->where('p.acupoint_id', $id)->where('p.kind', 'owned')->first(['a.slug','p.meridian_id','p.point_code','p.display_order']);
         if ($owned) {
+            $data['channel_id'] = (int) $owned->meridian_id;
+            $links = $db->table(self::table('t_meridian_atlas_points'))->where('meridian_id', $owned->meridian_id)
+                ->where('kind', 'owned')->whereBetween('display_order', [$owned->display_order - 1, $owned->display_order + 1])
+                ->orderBy('display_order')->get(['acupoint_id','point_code']);
+            $names = Acupoint::query()->whereIn('acupoint_id', $links->pluck('acupoint_id'))->pluck('name','acupoint_id');
+            $data['adjacent_points'] = $links->map(function ($link) use ($names) {
+                return ['id' => (int) $link->acupoint_id, 'code' => $link->point_code,
+                    'name' => trim(preg_replace('/[（(][^）)]*[）)]$/u', '', $names[$link->acupoint_id]))];
+            })->all();
             foreach (self::graphics()['channels'][$owned->slug] as $plate) {
                 if (in_array($owned->point_code, $plate['codes'], true)) {
                     $data['atlas_plate'] = self::image($plate);

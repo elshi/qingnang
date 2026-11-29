@@ -1,20 +1,7 @@
-<view class="detail-page acupoint-detail page-fade">
-  <custom-nav title="穴位详情" showBack="{{true}}"></custom-nav>
-  <learning-actions bind:compose="openWriting" wx:if="{{item && !loading && !error}}" type="acupoint" item="{{item}}" />
-  <scroll-view class="detail-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
-    <view wx:if="{{loading}}" class="detail-state">正在加载穴位…</view>
-    <view wx:elif="{{error}}" class="detail-state"><view>{{error}}</view><button class="detail-retry" bindtap="retry">重新加载</button></view>
-    <block wx:elif="{{item}}">
-      <view class="detail-hero">
-        <text class="selectable-block detail-title" user-select="{{true}}">{{item.title}}</text>
-        <text wx:if="{{item.pinyin}}" class="selectable-block detail-meta" user-select="{{true}}">{{item.pinyin}}</text>
-        <view wx:if="{{meta.length}}" class="tag-row"><text wx:for="{{meta}}" wx:key="key" class="case-tag" user-select="{{true}}">{{item.value}}</text></view>
-      </view>
-      <view wx:for="{{sections}}" wx:key="key" wx:for-item="section" class="detail-card">
-        <text class="selectable-block detail-card__title" user-select="{{true}}">{{section.title}}</text>
-        <block wx:if="{{section.key === 'locate'}}">
+<template name="location-picture">
           <button wx:if="{{locationImage}}" class="location-image-button" bindtap="previewLocationImage" aria-label="查看穴位位置图">
             <image class="location-image" src="{{locationImage}}" data-url="{{locationImage}}" mode="widthFix" binderror="onLocationImageError" />
+            <text wx:if="{{item.study_guide}}" class="zoom-photo">放大图谱</text>
           </button>
           <view wx:elif="{{locationDiagram}}" class="location-diagram" aria-label="{{item.name || item.title}}，{{locationDiagram.label}}部位示意">
             <view class="location-diagram__figure" aria-hidden="true">
@@ -31,12 +18,64 @@
               <text class="location-diagram__region" user-select="{{true}}">{{locationDiagram.label}}</text>
             </view>
           </view>
-          <text wx:elif="{{!section.content}}" class="detail-content acupoint-content" user-select="{{true}}">位置图暂不可用</text>
+
+</template>
+<view class="detail-page acupoint-detail page-fade">
+  <custom-nav title="穴位详情" showBack="{{true}}"></custom-nav>
+  <learning-actions bind:compose="openWriting" wx:if="{{item && !loading && !error}}" type="acupoint" item="{{item}}" />
+  <scroll-view class="detail-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view wx:if="{{loading}}" class="detail-state">正在加载穴位…</view>
+    <view wx:elif="{{error}}" class="detail-state"><view>{{error}}</view><button class="detail-retry" bindtap="retry">重新加载</button></view>
+    <block wx:elif="{{item}}">
+      <block wx:if="{{item.study_guide}}">
+        <view class="point-heading">
+          <text class="crumb">经穴图谱　/　{{item.study_guide.channel || '经外奇穴'}}</text>
+          <view class="point-name"><text user-select="{{true}}">{{item.name}}</text><text class="roman">{{item.pinyin}}</text><text wx:if="{{item.code}}" class="point-code">{{item.code}}</text></view>
+          <text class="point-meta">{{metaLine}}</text>
+        </view>
+        <view class="point-plate">
+          <template is="location-picture" data="{{item, locationImage, locationDiagram}}" />
+          <view class="point-caption"><text class="caption-label">{{item.study_guide.historical ? '历史定位' : '标准定位'}}</text><text class="location-copy" user-select="{{true}}">{{item.standard_location}}</text></view>
+        </view>
+        <view class="point-reading">
+          <view class="read-section"><text class="read-title">怎样看懂这个位置</text>
+            <view class="hint" wx:for="{{item.study_guide.locator}}" wx:key="label" wx:for-item="hint"><text class="hint-label">{{hint.label}}</text><text user-select="{{true}}">{{hint.text}}</text></view>
+          </view>
+          <view wx:if="{{item.adjacent_points.length}}" class="read-section">
+            <view class="read-head"><text class="read-title">经脉中的位置</text><button class="read-link" bindtap="openChannel">看经脉全图 ›</button></view>
+            <text class="read-copy">沿{{item.study_guide.channel}}循行，依次经过{{chainNames}}。</text>
+            <view class="point-chain"><button wx:for="{{item.adjacent_points}}" wx:for-item="point" wx:key="id" class="chain-node {{point.id === item.id ? 'here' : ''}}" data-id="{{point.id}}" bindtap="openNeighbor"><view class="chain-dot"></view><text>{{point.name}}</text><text class="node-code">{{point.code}}</text></button></view>
+          </view>
+          <view wx:if="{{item.traditional_summary}}" class="read-section"><text class="read-title">{{item.study_guide.modern_use ? '文献主治' : '传统主治'}}</text><text class="read-copy" user-select="{{true}}">{{item.traditional_summary}}</text><text class="point-source" user-select="{{true}}">{{item.study_guide.traditional_source}}</text></view>
+          <view wx:if="{{item.study_guide.classic}}" class="read-section">
+            <view class="read-head"><text class="read-title">典籍怎么说</text><button wx:if="{{item.study_guide.classic.original !== item.study_guide.classic.excerpt}}" class="read-link" bindtap="toggleClassic">{{classicExpanded ? '收起' : '读原文 ›'}}</button></view>
+            <view class="point-quote"><text user-select="{{true}}">{{classicExpanded ? item.study_guide.classic.original : item.study_guide.classic.excerpt}}</text><text class="point-source" user-select="{{true}}">{{item.study_guide.classic.source}} 节选</text></view>
+            <text wx:if="{{item.study_guide.classic.reading}}" class="read-copy" user-select="{{true}}">{{item.study_guide.classic.reading}}</text>
+          </view>
+          <view wx:elif="{{item.study_guide.literature}}" class="read-section">
+            <text class="read-title">文献怎么说</text>
+            <view class="point-quote"><text user-select="{{true}}">{{item.study_guide.literature.excerpt}}</text><text class="point-source">{{item.study_guide.literature.source}} 节选</text></view>
+          </view>
+          <text class="point-source standard-ref" user-select="{{true}}">定位出处　{{item.study_guide.location_source}}</text>
+        </view>
+      </block>
+      <block wx:else>
+      <view class="detail-hero">
+        <text class="selectable-block detail-title" user-select="{{true}}">{{item.title}}</text>
+        <text wx:if="{{item.pinyin}}" class="selectable-block detail-meta" user-select="{{true}}">{{item.pinyin}}</text>
+        <view wx:if="{{meta.length}}" class="tag-row"><text wx:for="{{meta}}" wx:key="key" class="case-tag" user-select="{{true}}">{{item.value}}</text></view>
+      </view>
+      <view wx:for="{{sections}}" wx:key="key" wx:for-item="section" class="detail-card">
+        <text class="selectable-block detail-card__title" user-select="{{true}}">{{section.title}}</text>
+        <block wx:if="{{section.key === 'locate'}}">
+<template is="location-picture" data="{{item, locationImage, locationDiagram}}" />
+          <text wx:if="{{!locationImage && !locationDiagram && !section.content}}" class="detail-content acupoint-content" user-select="{{true}}">位置图暂不可用</text>
         </block>
         <text wx:if="{{section.content}}" class="detail-content acupoint-content" user-select="{{true}}">{{section.content}}</text>
       </view>
       <text wx:if="{{!sections.length}}" class="selectable-block detail-card detail-content" user-select="{{true}}">暂无详细内容</text>
       <view wx:if="{{item.review}}" class="detail-card"><text class="selectable-block detail-card__title" user-select="{{true}}">校订出处</text><text class="detail-content" user-select="{{true}}">{{item.review.reference}} {{item.review.section}}</text></view>
+      </block>
       <content-comments id="detail-comments" bind:compose="openWriting" type="acupoint" item="{{item}}" />
       <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
     </block>

@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Acupoint extends Model
 {
+    use \App\Support\ReadsCatalogColumns;
+
     protected $primaryKey = 'acupoint_id';
     public $timestamps = false;
     public $incrementing = false;
     protected $guarded = ['acupoint_id'];
-    protected $casts = ['acupoint_id' => 'integer'];
+    protected $casts = ['acupoint_id' => 'integer', 'study_guide' => 'array'];
 
     public function __construct(array $attributes = [])
     {
