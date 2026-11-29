@@ -54,6 +54,7 @@ function safeScrollTop(value) {
 }
 
 Page({
+  behaviors: [require('../../../utils/detail-writing')],
   onShareAppMessage() { return contentShare('chapter', this.data.book, this.data.chapter); },
   data: {
     book: null,

@@ -6,6 +6,7 @@ const { pointRowsFromPoints } = require('../../../utils/meridians');
 const { imagePath, previewAtlas } = require('../../../utils/atlas-images');
 
 Page({
+  behaviors: [require('../../../utils/detail-writing')],
   onShareAppMessage() { return contentShare('meridian', this.data.item); },
   data: {
     item: null, sections: [], plates: [], activePlate: 0, rows: [], pointTotal: 0,

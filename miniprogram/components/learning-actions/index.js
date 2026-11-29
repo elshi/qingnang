@@ -101,7 +101,7 @@ Component({
       } finally { this.setData({ busy: false }); }
     },
     note() {
-      store.editNote(this.data.ref);
+      if (this.data.ref) this.triggerEvent('compose', { mode: 'note' });
     }
   }
 });

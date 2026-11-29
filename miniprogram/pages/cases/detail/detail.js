@@ -90,6 +90,7 @@ function formatOriginalContent(value) {
 }
 
 Page({
+  behaviors: [require('../../../utils/detail-writing')],
   onShareAppMessage() { return contentShare('case', this.data.item); },
   data: {
     tabs,

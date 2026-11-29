@@ -10,6 +10,8 @@
   --commentary-accent: #934832;
   --commentary-text: #4f4237;
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100vh;
   overflow: hidden;
@@ -41,6 +43,12 @@
   --commentary-rule: #a47760;
   --commentary-accent: #e4ad91;
   --commentary-text: #ddd2c4;
+}
+
+.reader-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 .reader-scroll {
@@ -268,6 +276,7 @@
 }
 
 .reader-bottombar {
+  position: absolute;
   bottom: 0;
   display: flex;
   height: calc(116rpx + env(safe-area-inset-bottom));

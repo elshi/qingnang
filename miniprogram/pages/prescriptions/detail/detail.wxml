@@ -5,12 +5,12 @@
       <button class="detail-tab" data-key="{{item.key}}" bindtap="switchTab">{{item.label}}</button>
     </view>
   </view>
-  <learning-actions wx:if="{{item && !loading && !error}}" type="prescription" item="{{item}}" />
+  <learning-actions bind:compose="openWriting" wx:if="{{item && !loading && !error}}" type="prescription" item="{{item}}" />
   <scroll-view class="detail-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
     <view wx:if="{{loading}}" class="detail-state">正在加载经方…</view>
     <view wx:elif="{{error}}" class="detail-state"><view>{{error}}</view><button class="detail-retry" bindtap="retry">重新加载</button></view>
     <block wx:elif="{{item}}">
-      <learning-actions class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{activeTab === 'notes'}}" type="prescription" item="{{item}}" />
+      <learning-actions id="related-notes" bind:compose="openWriting" class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{activeTab === 'notes'}}" type="prescription" item="{{item}}" />
       <block wx:else>
       <view class="detail-hero">
         <text class="selectable-block detail-title" user-select="{{true}}">{{item.title}}</text>
@@ -22,9 +22,10 @@
       </view>
       <text wx:if="{{!sections.length}}" class="selectable-block detail-card detail-content" user-select="{{true}}">暂无详细内容</text>
       <text class="selectable-block prescription-source" user-select="{{true}}">文献位置：{{sourceLocation}}</text>
-      <content-comments type="prescription" item="{{item}}" />
+      <content-comments id="detail-comments" bind:compose="openWriting" type="prescription" item="{{item}}" />
       <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
       </block>
     </block>
   </scroll-view>
+  <writing-composer id="writing-composer" type="prescription" item="{{item}}" bind:changed="writingChanged" />
 </view>

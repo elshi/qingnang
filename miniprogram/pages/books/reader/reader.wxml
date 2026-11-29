@@ -1,4 +1,5 @@
 <view class="reader-page reader-page--{{theme}}">
+  <view class="reader-viewport">
   <scroll-view
     class="reader-scroll"
     hidden="{{contentMode === 'notes'}}"
@@ -34,7 +35,7 @@
           </view>
         </view>
         <text class="selectable-block chapter-end" user-select="{{true}}">本章完</text>
-        <content-comments class="chapter-comments" inset="{{false}}" type="chapter" item="{{book}}" chapter="{{chapter}}" />
+        <content-comments id="detail-comments" bind:compose="openWriting" class="chapter-comments" inset="{{false}}" type="chapter" item="{{book}}" chapter="{{chapter}}" />
       </view>
       <view wx:elif="{{!chapters.length}}" class="reader-state">暂无章节内容</view>
     </block>
@@ -43,7 +44,7 @@
   <scroll-view class="reader-scroll" hidden="{{contentMode !== 'notes'}}" scroll-y="{{true}}" scroll-top="{{notesScrollTop}}" enhanced="{{true}}" show-scrollbar="{{false}}" bindscroll="onNotesScroll" bindtap="toggleToolbars">
     <view class="reader-notes" style="padding-top: {{statusBarHeight + navHeight + 100}}rpx;">
       <text class="selectable-block reader-notes-title" user-select="{{true}}">{{chapter.title}} · 笔记</text>
-      <learning-actions class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{book && chapter}}" type="chapter" item="{{book}}" chapter="{{chapter}}" />
+      <learning-actions id="related-notes" bind:compose="openWriting" class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{book && chapter}}" type="chapter" item="{{book}}" chapter="{{chapter}}" />
     </view>
   </scroll-view>
 
@@ -64,7 +65,7 @@
         <text wx:if="{{chapter}}" class="selectable-block reader-heading__chapter" user-select="{{true}}">{{chapter.title}}</text>
       </view>
     </view>
-    <learning-actions wx:if="{{book && chapter}}" type="chapter" item="{{book}}" chapter="{{chapter}}" track="{{false}}" />
+    <learning-actions bind:compose="openWriting" wx:if="{{book && chapter}}" type="chapter" item="{{book}}" chapter="{{chapter}}" track="{{false}}" />
   </view>
 
   <view class="reader-bottombar {{toolbarVisible ? 'reader-toolbar--visible' : ''}}" catchtap="noop">
@@ -73,6 +74,8 @@
     <button class="reader-tool pressable {{!canGoNext ? 'reader-tool--disabled' : ''}}" disabled="{{!canGoNext}}" catchtap="goNextChapter"><text class="reader-tool__icon" user-select="{{true}}">下</text><text user-select="{{true}}">下一章</text></button>
     <button class="reader-tool pressable {{!chapter ? 'reader-tool--disabled' : ''}}" disabled="{{!chapter || chapterLoading}}" catchtap="toggleContentMode"><text class="reader-tool__icon" user-select="{{true}}">{{contentMode === 'notes' ? '原' : '记'}}</text><text user-select="{{true}}">{{contentMode === 'notes' ? '原文' : '笔记'}}</text></button>
     <button class="reader-tool pressable" catchtap="openSettings"><text class="reader-tool__icon" user-select="{{true}}">Aa</text><text user-select="{{true}}">设置</text></button>
+  </view>
+
   </view>
 
   <view wx:if="{{directoryVisible || settingsVisible}}" class="reader-mask" catchtap="closePanels"></view>
@@ -118,4 +121,5 @@
       </view>
     </scroll-view>
   </view>
+  <writing-composer id="writing-composer" type="chapter" item="{{book}}" chapter="{{chapter}}" bind:changed="writingChanged" />
 </view>

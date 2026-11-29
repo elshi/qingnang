@@ -8,7 +8,7 @@ const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const reuseProject = process.env.READER_QA_PROJECT;
 const project = reuseProject || fs.mkdtempSync(path.join(os.tmpdir(), 'qingnang-reader-ui-'));
-const folder = path.join(root, 'outputs/reader-experience-qa');
+const folder = process.env.READER_QA_OUTPUT || path.join(root, 'outputs/reader-experience-qa');
 fs.mkdirSync(folder, { recursive: true });
 const storagePrefix = reuseProject
   ? /const PREFIX = '([^']+)'/.exec(fs.readFileSync(path.join(project, 'utils/learning-store.js'), 'utf8'))[1]
@@ -29,16 +29,38 @@ fs.writeFileSync(storeFile, fs.readFileSync(storeFile, 'utf8').replaceAll('qingn
   .replaceAll('qingnang.learning.v1:', storagePrefix + 'legacy:').replaceAll("'noteDraft'", JSON.stringify(storagePrefix + 'noteDraft')));
 const readerFile = path.join(project, 'pages/books/reader/reader.js');
 fs.writeFileSync(readerFile, fs.readFileSync(readerFile, 'utf8').replaceAll('bookReader', storagePrefix + 'bookReader'));
-fs.writeFileSync(path.join(project, 'utils/request.js'), 'const user=' + JSON.stringify(user) + ';\nmodule.exports.request=' + (async function(options) {
+fs.writeFileSync(path.join(project, 'utils/request.js'), 'const user=' + JSON.stringify(user) + ';\nconst published = {}; const records = {};\nmodule.exports.request=' + (async function(options) {
   const endpoint = options.path.split('?')[0];
   if (endpoint === '/api/personal/session') return { ...user };
   if (endpoint === '/api/personal/profile') { Object.assign(user, { nickname: options.data.nickname }); return { ...user }; }
-  if (endpoint === '/api/personal/records') return { records: [], cursor: '' };
+  if (endpoint === '/api/personal/records') {
+    if (options.method !== 'POST') return { records: Object.values(records), cursor: '' };
+    const { record, draftKey } = options.data;
+    const saved = { ...record, version: (records[record.key]?.version || 0) + 1, updatedAt: Date.now() };
+    records[record.key] = saved;
+    if (draftKey) {
+      const clearedDraft = { kind: 'draft', key: draftKey, version: 1, deleted: true };
+      records[draftKey] = clearedDraft;
+      return { ...saved, clearedDraft };
+    }
+    return saved;
+  }
   if (endpoint === '/api/personal/import') return { records: [] };
-  if (endpoint.endsWith('/comments')) return { total: 2, cursor: '', items: [
-    { id: '1', author: user.nickname, avatarUrl: user.avatarUrl, mine: true, content: '结合前后文阅读，更能理解本章的意思。', createdAt: Date.now() },
-    { id: '2', author: '另一位书友', avatarUrl: '', mine: false, content: '谢谢分享，也记录一下自己的理解。', createdAt: Date.now() }
-  ] };
+  if (endpoint.endsWith('/comments')) {
+    const target = options.method === 'POST' ? options.data : Object.fromEntries(
+      (options.path.split('?')[1] || '').split('&').filter(Boolean).map(part => part.split('=')));
+    const key = [target.type, target.id, target.chapterId].join(':');
+    const items = published[key] ||= [
+      { id: '1', author: user.nickname, avatarUrl: user.avatarUrl, mine: true, content: '结合前后文阅读，更能理解本章的意思。', createdAt: Date.now() },
+      { id: '2', author: '另一位书友', avatarUrl: '', mine: false, content: '谢谢分享，也记录一下自己的理解。', createdAt: Date.now() }
+    ];
+    if (options.method === 'POST') {
+      const saved = { id: String(items.length + 1), author: user.nickname, mine: true, content: options.data.content, createdAt: Date.now() };
+      items.unshift(saved);
+      return saved;
+    }
+    return { total: items.length, cursor: '', items };
+  }
   if (endpoint === '/api/books/1') return { id: 1, name: '黄帝内经', chapters: [{ id: 1, title: '上古天真论' }] };
   if (endpoint === '/api/books/1/chapters/1') return { id: 1, title: '上古天真论', content: '食饮有节，起居有常。', shiyi: '饮食和起居应当有规律。这里的解说也可以长按选择复制。' };
   if (endpoint === '/api/meridians/1') return { id: 1, title: '经络示例', classification: '经脉',
@@ -61,11 +83,89 @@ async function checkDisclaimer(page) {
   const bottom = Number((await list.offset()).top) + Number((await list.size()).height);
   assert.ok(Number((await (await page.$('.disclaimer')).offset()).top) >= bottom, 'Content notice must follow the entire comment list');
 }
+async function checkFirstKeyboard(page, writer, scroll, sheetHeight) {
+  const { width, height } = await page.size();
+  const keyboardHeight = Math.round(height * 0.39);
+  assert.equal(await writer.data('keyboardActive'), false);
+  await writer.callMethod('applyKeyboardHeight', keyboardHeight);
+  await page.waitFor(async () => (await writer.data('keyboardInset')) === keyboardHeight);
+  const sheet = await writer.$('.writing-sheet');
+  const dock = await writer.$('.writing-dock');
+  assert.ok(Math.abs((await sheet.size()).height - sheetHeight * width / 750) <= 2);
+  assert.ok(Math.abs((await dock.size()).height - (await sheet.size()).height - keyboardHeight) <= 1);
+  const submit = await writer.$('.writing-submit');
+  assert.ok((await submit.offset()).top + (await submit.size()).height <= height - keyboardHeight + 2);
+  assert.ok((await scroll.size()).height >= 32);
+  await scroll.scrollTo(0, 10000);
+  await page.waitFor(350);
+  assert.ok(await scroll.property('scrollTop') > 0);
+  await writer.callMethod('applyKeyboardHeight', 0);
+  await page.waitFor(async () => !(await writer.data('keyboardActive')));
+}
+async function checkWriting(page, { reader = false, hasRelatedNotes = false } = {}) {
+  const comments = await page.$('content-comments');
+  const writer = await page.$('writing-composer');
+  const scroll = await page.$(reader ? '.reader-scroll' : '.detail-scroll');
+  const testKeyboard = page.path.startsWith('pages/cases/');
+  const originalHeight = (await scroll.size()).height;
+  assert.equal(await writer.$('.writing-sheet'), null);
+  await scroll.scrollTo(0, 100000);
+  await page.waitFor(350);
+  const entry = await comments.$('.comments-write');
+  assert.ok(await entry.$('.comments-write-icon'));
+  await entry.tap();
+  await page.waitFor(async () => (await writer.data('mode')) === 'comment');
+  assert.ok((await scroll.size()).height < originalHeight);
+  assert.equal(await scroll.property('scrollY'), true);
+  assert.equal(await writer.$('.writing-identity'), null);
+  assert.match(await (await writer.$('.writing-meta')).text(), /公开/);
+  assert.equal(await comments.$('textarea'), null);
+  if (testKeyboard) await checkFirstKeyboard(page, writer, scroll, 266);
+  await (await writer.$('.writing-content')).input('模拟器点评草稿');
+  await (await writer.$('.writing-close')).tap();
+  assert.equal(await writer.data('resumeMode'), 'comment');
+  await (await writer.$('.writing-resume button')).tap();
+  assert.equal(await writer.data('content'), '模拟器点评草稿');
+  await scroll.scrollTo(0, 0);
+  await mini.screenshot({ path: path.join(folder, (reader ? 'chapter' : page.path.split('/')[1]) + '-write-comment.png') });
+  await (await writer.$('.writing-submit')).tap();
+  await page.waitFor(async () => (await comments.data('total')) === 3 && !(await writer.data('mode')));
+  await mini.callWxMethod('hideToast');
+
+  if (reader && !(await page.data('toolbarVisible'))) await page.callMethod('toggleToolbars');
+  else if (!(await page.$('.detail-tabs')) && (await page.$('.atlas-hero'))) await scroll.scrollTo(0, 100000);
+  await page.waitFor(350);
+  const actions = reader ? await page.$('.reader-topbar learning-actions') : await page.$('learning-actions');
+  for (const button of await actions.$$('.learning-action')) {
+    if ((await button.text()).includes('写笔记')) { await button.tap(); break; }
+  }
+  await page.waitFor(async () => (await writer.data('mode')) === 'note');
+  assert.ok(await writer.$('.writing-title'));
+  assert.equal(await writer.$('.writing-source'), null);
+  assert.match(await (await writer.$('.writing-meta')).text(), /仅自己可见/);
+  if (testKeyboard) await checkFirstKeyboard(page, writer, scroll, 316);
+  await (await writer.$('.writing-content')).input('模拟器关联笔记');
+  await (await writer.$('.writing-close')).tap();
+  assert.equal(await writer.data('resumeMode'), 'note');
+  await (await writer.$('.writing-resume button')).tap();
+  assert.equal(await writer.data('content'), '模拟器关联笔记');
+  await mini.screenshot({ path: path.join(folder, (reader ? 'chapter' : page.path.split('/')[1]) + '-write-note.png') });
+  await (await writer.$('.writing-submit')).tap();
+  await page.waitFor(async () => !(await writer.data('mode')));
+  if (hasRelatedNotes) {
+    if (reader) await page.callMethod('toggleContentMode');
+    else await page.callMethod('switchTab', { currentTarget: { dataset: { key: 'notes' } } });
+    const notes = await page.$('#related-notes');
+    await page.waitFor(async () => (await notes.data('items')).some(item => item.content === '模拟器关联笔记'));
+    assert.ok(await notes.$('.notes-heading .learning-icon'));
+  }
+}
 const watchdog = setTimeout(() => { console.error('UI verification timed out'); process.exit(1); }, 180000);
 (async () => {
   const cli = process.env.WECHAT_CLI || 'C:/Program Files (x86)/Tencent/微信web开发者工具/cli.bat';
   const quote = value => "'" + value.replaceAll("'", "''") + "'";
-  const output = reuseProject ? JSON.stringify({ autoPort: Number(process.env.READER_QA_PORT) }) : execFileSync('powershell.exe', ['-NoProfile', '-Command', '& ' + quote(cli) + ' auto --project ' + quote(project) + ' --auto-port 9435 --trust-project'],
+  const autoPort = Number(process.env.READER_QA_PORT || 9435);
+  const output = reuseProject ? JSON.stringify({ autoPort }) : execFileSync('powershell.exe', ['-NoProfile', '-Command', '& ' + quote(cli) + ' auto --project ' + quote(project) + ' --auto-port ' + autoPort + ' --trust-project'],
     { timeout: 45000, windowsHide: true, stdio: 'pipe', encoding: 'utf8' });
   const port = /"autoPort"\s*:\s*(\d+)/.exec(output);
   if (!port) throw Error('Developer tools did not return an automation port: ' + output);
@@ -126,6 +226,7 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   assert.equal(await (await page.$('.hero-name')).property('userSelect'), true);
   await checkDisclaimer(page);
   await mini.screenshot({ path: path.join(folder, 'meridian.png') });
+  await checkWriting(page);
   checks.push('穴位表末行与所有单元格等宽');
   console.log('Checking chapter comments');
   page = await mini.navigateTo('/pages/books/reader/reader?id=1');
@@ -136,19 +237,19 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   const comments = await page.$('content-comments');
   assert.match(await (await comments.$('.comments-heading')).text(), /书友点评/);
   assert.doesNotMatch(await (await comments.$('.comments')).text(), /分享你的阅读心得，点评公开展示/);
-  const composerProfile = await comments.$('reader-profile');
-  assert.equal(await (await composerProfile.$('.profile-avatar')).text(), '青');
+  await page.waitFor(async () => (await comments.data('items')).length === 2);
   const initials = await comments.$$('.comment-avatar');
   assert.deepEqual(await Promise.all(initials.map(el => el.text())), ['青', '另']);
-  assert.equal(await comments.$('image'), null);
-  assert.equal(await composerProfile.$('.profile-edit'), null);
+  assert.equal((await comments.$$('image')).length, 1);
+  assert.ok(await comments.$('.comments-write-icon'));
   const width = Number((await page.size()).width);
   const offset = await (await comments.$('.comments')).offset();
   assert.ok(Number(offset.left) < width * 0.05, JSON.stringify(offset));
   assert.ok(Number(offset.left) >= width * 0.042, JSON.stringify(offset));
   await (await page.$('.reader-scroll')).scrollTo(0, 400);
   await mini.screenshot({ path: path.join(folder, 'chapter-comments.png') });
-  checks.push('章节正文解说可选中，书友点评适度增加左右留白，发表区无资料编辑入口和多余说明');
+  await checkWriting(page, { reader: true, hasRelatedNotes: true });
+  checks.push('章节正文、解说可选中，书友点评可独立阅读');
   for (const [kind, selectors] of [['cases',['.detail-title','.original-line']], ['prescriptions',['.detail-title','.prescription-content']], ['acupoints',['.detail-title','.acupoint-content']]]) {
     page = await mini.navigateTo('/pages/' + kind + '/detail/detail?id=1');
     await page.waitFor('.detail-title');
@@ -156,9 +257,12 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
     await checkDisclaimer(page);
     await (await page.$('scroll-view')).scrollTo(0, 100000);
     await mini.screenshot({ path: path.join(folder, kind + '.png') });
+    await checkWriting(page, { hasRelatedNotes: kind !== 'acupoints' });
   }
   checks.push('医案、经方和穴位的详情文字可选中');
   checks.push('医案、经方、经络和穴位的平台内容说明位于完整点评列表之后');
+  checks.push('五类详情均可收起、恢复和提交点评及笔记，弹窗打开时上方详情仍可滚动');
+  checks.push('点评和笔记首次收到模拟键盘事件时，紧凑面板和操作按钮都在键盘上方');
   assert.equal(exceptions.length, 0, JSON.stringify(exceptions));
   const report = { mockedApi: true, actualWeChatProfileAndClipboardVerified: false, checks, cellWidths: widths, exceptions };
   fs.writeFileSync(path.join(folder, 'verification.json'), JSON.stringify(report, null, 2));

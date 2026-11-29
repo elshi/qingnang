@@ -16,6 +16,7 @@ const sectionDefinitions = [
 ];
 
 Page({
+  behaviors: [require('../../../utils/detail-writing')],
   onShareAppMessage() { return contentShare('acupoint', this.data.item); },
   data: {
     item: null, sections: [], meta: [], locationDiagram: null, locationImage: '',

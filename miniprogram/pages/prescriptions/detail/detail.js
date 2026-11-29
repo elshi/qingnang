@@ -26,6 +26,7 @@ function formatDetail(item) {
 }
 
 Page({
+  behaviors: [require('../../../utils/detail-writing')],
   onShareAppMessage() { return contentShare('prescription', this.data.item); },
   data: { activeTab: 'detail', tabs: [{ key: 'detail', label: '详情' }, { key: 'notes', label: '笔记' }], item: null, sections: [], loading: true, error: '', disclaimer: getApp().getDisclaimer() },
   onLoad(options = {}) {

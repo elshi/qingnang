@@ -1,9 +1,9 @@
-const paths = {
-  chapter: '/pages/books/reader/reader',
-  case: '/pages/cases/detail/detail',
-  prescription: '/pages/prescriptions/detail/detail',
-  meridian: '/pages/meridians/detail/detail',
-  acupoint: '/pages/acupoints/detail/detail'
+const targets = {
+  chapter: { path: '/pages/books/reader/reader', category: '医书' },
+  case: { path: '/pages/cases/detail/detail', category: '医案' },
+  prescription: { path: '/pages/prescriptions/detail/detail', category: '经方' },
+  meridian: { path: '/pages/meridians/detail/detail', category: '经络' },
+  acupoint: { path: '/pages/acupoints/detail/detail', category: '穴位' }
 };
 
 function contentShare(type, item, chapter) {
@@ -11,14 +11,16 @@ function contentShare(type, item, chapter) {
     title: '青囊经典',
     path: '/pages/home/home',
     // Always use public artwork: the current screen may contain private notes.
-    imageUrl: '/assets/home/catalog-icons/brand.png'
+    imageUrl: '/assets/common/share-cover.png'
   };
-  if (!paths[type] || !item || item.id === undefined || item.id === null) return share;
+  const target = targets[type];
+  if (!target || !item || item.id === undefined || item.id === null) return share;
   if (type === 'chapter' && (!chapter || chapter.id === undefined || chapter.id === null)) return share;
-  share.title = type === 'chapter'
-    ? `${item.name || item.title} · ${chapter.title}`
-    : item.title || item.name || share.title;
-  share.path = `${paths[type]}?id=${encodeURIComponent(item.id)}`;
+  const title = type === 'chapter'
+    ? [item.name || item.title, chapter.title].filter(Boolean).join(' · ')
+    : item.title || item.name;
+  if (title) share.title = `${target.category}｜${title}`;
+  share.path = `${target.path}?id=${encodeURIComponent(item.id)}`;
   if (type === 'chapter') share.path += `&chapterId=${encodeURIComponent(chapter.id)}`;
   return share;
 }

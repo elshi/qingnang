@@ -17,7 +17,7 @@ function harness(file, modules = {}, wxExtra = {}, stack = [{}]) {
     'chapter-reading': { readingGroups },
     'search': require('../../miniprogram/utils/search'),
     'books-api': {}, 'cases-api': {}, 'prescriptions-api': {}, 'meridians-api': {}, 'acupoints-api': {},
-    'learning-store': {}, 'meridians': require('../../miniprogram/utils/meridians'),
+    'learning-store': {}, 'detail-writing': {}, 'meridians': require('../../miniprogram/utils/meridians'),
     'acupoint-location': require('../../miniprogram/utils/acupoint-location'), ...modules
   };
   vm.runInNewContext(fs.readFileSync(path.join(root, file), 'utf8'), {
@@ -100,20 +100,26 @@ test('history page retains cached records and resumes reading when sync fails', 
   assert.deepEqual(opened, [ref, row]);
 });
 
-test('all public details share public content with a fixed image and never personal state', () => {
-  for (const [type, file] of [['case','cases'],['prescription','prescriptions'],['meridian','meridians'],['acupoint','acupoints']]) {
+test('all public details use the branded 5:4 cover and identify the content category', () => {
+  const cover = '/assets/common/share-cover.png';
+  const png = fs.readFileSync(path.join(root, 'miniprogram', cover));
+  assert.equal(png.toString('ascii', 12, 16), 'IHDR');
+  assert.equal(png.readUInt32BE(16) * 4, png.readUInt32BE(20) * 5);
+  for (const [file, category] of [['cases', '医案'], ['prescriptions', '经方'], ['meridians', '经络'], ['acupoints', '穴位']]) {
     const { page } = harness(`miniprogram/pages/${file}/detail/detail.js`);
     page.data.item = { id:0, title:'内容标题' }; page.data.activeTab = 'notes';
     const result = page.onShareAppMessage();
     assert.equal(result.path, `/pages/${file}/detail/detail?id=0`);
-    assert.equal(result.title, '内容标题'); assert.ok(fs.existsSync(path.join(root,'miniprogram',result.imageUrl)));
+    assert.equal(result.title, category + '｜内容标题');
+    assert.equal(result.imageUrl, cover);
     assert.equal(Object.keys(result).sort().join(','), 'imageUrl,path,title');
   }
   const { page } = harness(reader);
   page.data.book = { id:7, name:'伤寒论' }; page.data.chapter = { id:0, title:'第一章' }; page.data.contentMode = 'notes';
   assert.equal(page.onShareAppMessage().path, '/pages/books/reader/reader?id=7&chapterId=0');
-  assert.equal(page.onShareAppMessage().title, '伤寒论 · 第一章');
-  assert.equal(share.contentShare('case', null).path, '/pages/home/home');
+  assert.equal(page.onShareAppMessage().title, '医书｜伤寒论 · 第一章');
+  assert.equal(page.onShareAppMessage().imageUrl, cover);
+  assert.deepEqual(share.contentShare('case', null), { title: '青囊经典', path: '/pages/home/home', imageUrl: cover });
 });
 
 test('reader notes never overwrite original scroll position or persist a notes reading mode', () => {

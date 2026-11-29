@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 
 function harness(file, modules) {
-  modules = { 'content-share': require('../../miniprogram/utils/content-share'), 'learning-store': {}, ...modules };
+  modules = { 'content-share': require('../../miniprogram/utils/content-share'), 'learning-store': {}, 'detail-writing': {}, ...modules };
   let definition;
   const timers = new Map(); let timerId = 0;
   const routes = [];

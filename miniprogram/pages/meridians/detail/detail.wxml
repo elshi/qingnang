@@ -39,11 +39,12 @@
         <text class="source" wx:if="{{section.source}}" user-select="{{true}}">{{section.source}}</text>
         <text class="passage" user-select="{{true}}">{{section.content}}</text>
       </view>
-      <learning-actions type="meridian" item="{{item}}" />
+      <learning-actions bind:compose="openWriting" type="meridian" item="{{item}}" />
       <text wx:if="{{item.atlas_credit}}" class="selectable-block credit" user-select="{{true}}">{{item.atlas_credit}}</text>
-      <content-comments type="meridian" item="{{item}}" />
+      <content-comments id="detail-comments" bind:compose="openWriting" type="meridian" item="{{item}}" />
       <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
     </block>
   </scroll-view>
+  <writing-composer id="writing-composer" type="meridian" item="{{item}}" bind:changed="writingChanged" />
 </view>
 

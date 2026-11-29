@@ -1,0 +1,30 @@
+<view wx:if="{{mode}}" class="writing-dock" style="padding-bottom:{{keyboardInset}}px; --writing-keyboard-inset:{{keyboardInset}}px;">
+  <view class="writing-sheet {{mode === 'note' ? 'writing-sheet--note' : ''}} {{loggedIn ? '' : 'writing-sheet--guest'}} {{keyboardActive ? 'writing-sheet--keyboard' : ''}}">
+    <view class="writing-head">
+      <text class="writing-name">{{mode === 'note' ? '写笔记' : '写点评'}}</text>
+      <button class="writing-close" bindtap="collapse" aria-label="{{mode === 'note' ? '关闭写笔记' : '关闭写点评'}}"><image class="writing-close-icon" src="/assets/personal/close.png" aria-hidden="true" /></button>
+    </view>
+    <block wx:if="{{loggedIn}}">
+      <scroll-view class="writing-body" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}" scroll-into-view="{{scrollField}}">
+        <input wx:if="{{mode === 'note'}}" id="writing-title" class="writing-title" data-field="writing-title" value="{{title}}" maxlength="80" placeholder="笔记标题" placeholder-class="writing-placeholder" disabled="{{busy}}" adjust-position="{{false}}" bindfocus="focus" bindkeyboardheightchange="keyboardChanged" bindinput="input" />
+        <textarea id="writing-content" class="writing-content" data-field="writing-content" value="{{content}}" maxlength="{{mode === 'note' ? 20000 : 1000}}" placeholder="{{mode === 'note' ? '记录阅读心得与思考…' : '写下你的理解与思考…'}}" placeholder-class="writing-placeholder" disabled="{{busy}}" adjust-position="{{false}}" show-confirm-bar="{{false}}" bindfocus="focus" bindkeyboardheightchange="keyboardChanged" bindinput="input" />
+        <view wx:if="{{error || conflict}}" id="writing-feedback" class="writing-feedback">
+          <text wx:if="{{error}}" class="writing-error" aria-role="alert">{{error}}</text>
+          <button wx:if="{{conflict}}" class="writing-recover" bindtap="saveAsNew" disabled="{{busy}}">保留当前内容，另存为新笔记</button>
+        </view>
+      </scroll-view>
+      <view class="writing-footer">
+        <view class="writing-meta"><text>{{mode === 'note' ? '仅自己可见' : '公开 · ' + length + ' / 1000'}}</text><text wx:if="{{mode === 'note' && draftStatus}}">{{draftStatus}}</text></view>
+        <button class="writing-submit" bindtap="submit" disabled="{{busy}}"><text class="writing-submit-label">{{busy ? '请稍候…' : (mode === 'note' ? '保存笔记' : '发表点评')}}</text></button>
+      </view>
+    </block>
+    <view wx:else class="writing-guest">
+      <text wx:if="{{error}}" class="writing-error" aria-role="alert">{{error}}</text>
+      <button class="writing-submit" bindtap="login" disabled="{{busy}}"><text class="writing-submit-label">{{busy ? '正在登录…' : (mode === 'note' ? '微信登录后写笔记' : '微信登录后点评')}}</text></button>
+    </view>
+  </view>
+</view>
+<view wx:elif="{{resumeMode}}" class="writing-resume">
+  <text class="writing-quiet">{{resumeMode === 'note' ? '笔记草稿' : '点评草稿'}}</text>
+  <button class="writing-continue" bindtap="resume">继续写</button>
+</view>

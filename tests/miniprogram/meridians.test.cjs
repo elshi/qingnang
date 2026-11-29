@@ -157,6 +157,7 @@ function pageContext(file, modules = {}) {
       const key = Object.keys(modules).find((candidate) => name.endsWith(candidate));
       if (key === 'meridians-api') return { ...require('../../miniprogram/utils/meridians-api'), ...modules[key] };
       if (key) return modules[key];
+      if (name.endsWith('/detail-writing')) return {};
       if (name.endsWith('utils/meridians') || name.endsWith('utils\\meridians')) return meridianUtils;
       throw Error(name);
     },
