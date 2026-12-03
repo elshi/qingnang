@@ -3,7 +3,6 @@
   "disableScroll": true,
   "usingComponents": {
     "learning-actions": "/components/learning-actions/index",
-    "content-comments": "/components/content-comments/index",
     "writing-composer": "/components/writing-composer/index"
   }
 }

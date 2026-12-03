@@ -70,7 +70,7 @@
   background-image: none;
 }
 
-.chapter-comments { display:block; margin-left:-12rpx; margin-right:-12rpx; }
+.chapter-notes { display:block; margin-left:-12rpx; margin-right:-12rpx; }
 
 .chapter-title {
   margin: 55rpx 0 24rpx;
@@ -586,6 +586,3 @@
   color: #c5c2b8;
 }
 
-.reader-scroll[hidden] { display:none; }
-.reader-notes { padding-bottom:calc(130rpx + env(safe-area-inset-bottom)); }
-.reader-notes-title { padding:24rpx 26rpx 0; font-size:30rpx; font-weight:600; line-height:1.5; }

@@ -63,7 +63,6 @@ Page({
     contentParagraphs: [],
     hasCommentary: false,
     contentMode: 'original',
-    notesScrollTop: 0,
     selectedChapterId: '',
     currentChapterIndex: -1,
     canGoPrevious: false,
@@ -93,7 +92,6 @@ Page({
     this.resumeScrollTop = options.contentMode === 'shiyi' ? 0 : safeScrollTop(options.scrollTop);
     this.initialChapterTitle = options.chapterTitle ? decodeURIComponent(options.chapterTitle) : '';
     this.currentScrollTop = 0;
-    this.currentNotesScrollTop = 0;
     this.restoreScrollTop = 0;
     this.loadReaderPreferences();
     this.setNavigationMetrics();
@@ -106,7 +104,6 @@ Page({
 
   onUnload() {
     if (this.scrollSaveTimer) clearTimeout(this.scrollSaveTimer);
-    if (this.modeScrollTimer) clearTimeout(this.modeScrollTimer);
     this.persistProgress();
   },
 
@@ -190,7 +187,6 @@ Page({
       );
       const targetScrollTop = options.restoreScroll ? this.restoreScrollTop : 0;
       this.currentScrollTop = targetScrollTop;
-      this.currentNotesScrollTop = 0;
       this.restoreScrollTop = 0;
       this.pendingChapterId = '';
       const contentParagraphs = readingGroups(chapter, this.bookId).map((group, index) => ({
@@ -202,13 +198,12 @@ Page({
         currentChapterIndex,
         canGoPrevious: currentChapterIndex > 0,
         canGoNext: currentChapterIndex >= 0 && currentChapterIndex < this.data.chapters.length - 1,
-        notesScrollTop: 1,
         contentParagraphs,
         hasCommentary: contentParagraphs.some(group => group.commentary),
         chapterLoading: false,
         scrollTop: targetScrollTop + 1
       }, () => {
-        setTimeout(() => this.setData({ scrollTop: targetScrollTop, notesScrollTop: 0 }), 30);
+        setTimeout(() => this.setData({ scrollTop: targetScrollTop }), 30);
         this.persistProgress();
       });
     } catch (error) {
@@ -222,15 +217,10 @@ Page({
   },
 
   onReaderScroll(event) {
-    if (this.data.contentMode !== 'original' || this.data.chapterLoading || this.switchingMode) return;
+    if (this.data.chapterLoading) return;
     this.currentScrollTop = safeScrollTop(event.detail.scrollTop);
     if (this.scrollSaveTimer) clearTimeout(this.scrollSaveTimer);
     this.scrollSaveTimer = setTimeout(() => this.persistProgress(), 500);
-  },
-
-  onNotesScroll(event) {
-    if (this.data.contentMode !== 'notes' || this.data.chapterLoading || this.switchingMode) return;
-    this.currentNotesScrollTop = safeScrollTop(event.detail.scrollTop);
   },
 
   persistProgress() {
@@ -317,25 +307,6 @@ Page({
   goNextChapter() {
     if (!this.data.canGoNext) return;
     this.loadChapter(this.data.chapters[this.data.currentChapterIndex + 1].id);
-  },
-
-  toggleContentMode() {
-    if (!this.data.chapter || this.data.chapterLoading) return;
-    this.persistProgress();
-    const contentMode = this.data.contentMode === 'notes' ? 'original' : 'notes';
-    const scrollKey = contentMode === 'original' ? 'scrollTop' : 'notesScrollTop';
-    const position = safeScrollTop(contentMode === 'original' ? this.currentScrollTop : this.currentNotesScrollTop);
-    this.switchingMode = true;
-    clearTimeout(this.modeScrollTimer);
-    this.setData({
-      contentMode,
-      toolbarVisible: true,
-      [scrollKey]: position + 1
-    }, () => {
-      this.modeScrollTimer = setTimeout(() => this.setData({ [scrollKey]: position }, () => {
-        this.switchingMode = false;
-      }), 30);
-    });
   },
 
   selectTheme(event) {

@@ -212,7 +212,7 @@ test('all public details use the branded 5:4 cover and identify the content cate
   assert.equal(png.readUInt32BE(16) * 4, png.readUInt32BE(20) * 5);
   for (const [file, category] of [['cases', '医案'], ['prescriptions', '经方'], ['meridians', '经络'], ['acupoints', '穴位']]) {
     const { page } = harness(`miniprogram/pages/${file}/detail/detail.js`);
-    page.data.item = { id:0, title:'内容标题' }; page.data.activeTab = 'notes';
+    page.data.item = { id:0, title:'内容标题' };
     const result = page.onShareAppMessage();
     assert.equal(result.path, `/pages/${file}/detail/detail?id=0`);
     assert.equal(result.title, category + '｜内容标题');
@@ -220,23 +220,23 @@ test('all public details use the branded 5:4 cover and identify the content cate
     assert.equal(Object.keys(result).sort().join(','), 'imageUrl,path,title');
   }
   const { page } = harness(reader);
-  page.data.book = { id:7, name:'伤寒论' }; page.data.chapter = { id:0, title:'第一章' }; page.data.contentMode = 'notes';
+  page.data.book = { id:7, name:'伤寒论' }; page.data.chapter = { id:0, title:'第一章' };
   assert.equal(page.onShareAppMessage().path, '/pages/books/reader/reader?id=7&chapterId=0');
   assert.equal(page.onShareAppMessage().title, '医书｜伤寒论 · 第一章');
   assert.equal(page.onShareAppMessage().imageUrl, cover);
   assert.deepEqual(share.contentShare('case', null), { title: '青囊经典', path: '/pages/home/home', imageUrl: cover });
 });
 
-test('reader notes never overwrite original scroll position or persist a notes reading mode', () => {
+test('reader records original scroll position and ignores events while changing chapters', () => {
   const visits = [];
   const { page, storage, flush } = harness(reader, { 'learning-store': { reference: (type,item,extra) => ({type,id:item.id,...extra}), visit: (...args) => visits.push(args) } });
   page.bookId = '7'; page.data.book = {id:7,name:'伤寒论'}; page.data.chapter = {id:1,title:'第一章'};
   page.data.selectedChapterId = 1; page.data.currentChapterIndex = 0; page.currentScrollTop = 320;
-  page.toggleContentMode(); assert.equal(page.data.contentMode, 'notes');
+  page.data.chapterLoading = true;
   page.onReaderScroll({detail:{scrollTop:0}}); assert.equal(page.currentScrollTop, 320);
   page.persistProgress(); assert.equal(visits.at(-1)[1].scrollTop, 320);
   assert.equal(storage.get('bookReaderProgress:7').contentMode, 'original');
-  page.toggleContentMode(); flush(); assert.equal(page.data.contentMode, 'original');
+  page.data.chapterLoading = false;
   page.onReaderScroll({detail:{scrollTop:420}}); flush(); assert.equal(visits.at(-1)[1].scrollTop, 420);
 });
 
@@ -254,13 +254,13 @@ test('reader migrates old local and linked shiyi positions to original top; keep
   }
 });
 
-test('chapter changes refresh original paragraphs and reset note scrolling', async () => {
+test('chapter changes refresh original paragraphs and reset reading position', async () => {
   const { page, flush } = harness(reader, { 'books-api': {getBookChapter:async () => ({id:2,title:'第二章',content:'正文',shiyi:'旧释义'})} });
   page.persistProgress = () => {}; page.bookId=7; page.data.chapters=[{id:1},{id:2}];
-  page.data.contentMode='notes'; page.data.chapter={id:1}; page.currentScrollTop=320;
+  page.data.chapter={id:1}; page.currentScrollTop=320;
   await page.loadChapter(2); flush();
   assert.equal(page.data.chapter.id,2); assert.equal(page.data.contentParagraphs[0].text,'正文');
-  assert.equal(page.data.notesScrollTop,0); assert.equal(page.currentScrollTop,0); assert.equal(page.data.contentMode,'notes');
+  assert.equal(page.data.scrollTop,0); assert.equal(page.currentScrollTop,0); assert.equal(page.data.contentMode,'original');
 });
 
 test('chapter explanations follow their passages and edited or unaligned text stays complete', () => {
@@ -297,9 +297,11 @@ test('related notes refresh on return, switch chapters, and never retain another
   let owner='a', rows=[{key:'a',content:'私有内容',updatedAt:1}], requested;
   const store = { account:()=>owner==='guest'?null:{id:owner}, scope:()=>owner,
     reference:(type,item,extra)=>item?{type,id:item.id,...extra}:null,
+    refKey:ref=>[ref.type,ref.id,ref.chapterId].join(':'), isFavorite:()=>false,
     relatedNotes:ref=>{requested=ref;return rows;}, dateLabel:()=> '11月22日', synchronize:async()=>0 };
   const { page, definition } = harness('miniprogram/components/learning-actions/index.js', {'learning-store':store});
-  Object.assign(page.data,{showNotes:true,type:'chapter',item:{id:7,name:'书'},chapter:{id:1,title:'第一章'}});
+  page.ready = true;
+  Object.assign(page.data,{track:false,type:'chapter',item:{id:7,name:'书'},chapter:{id:1,title:'第一章'}});
   await page.reloadNotes(); assert.equal(requested.chapterId,'1'); assert.equal(page.data.items[0].key,'a');
   page.data.chapter={id:2,title:'第二章'}; definition.observers['type,item,chapter'].call(page);
   assert.equal(requested.chapterId,'2');
@@ -310,8 +312,10 @@ test('related notes refresh on return, switch chapters, and never retain another
 test('related note synchronization cannot update detached components', async () => {
   const pending=deferred();
   const { page, definition }=harness('miniprogram/components/learning-actions/index.js',{'learning-store':{
-    account:()=>({id:'a'}),scope:()=> 'a',reference:()=>null,relatedNotes:()=>[],synchronize:()=>pending.promise
+    account:()=>({id:'a'}),scope:()=> 'a',reference:()=>({type:'case',id:'1'}),refKey:()=> 'case:1',
+    isFavorite:()=>false,relatedNotes:()=>[],synchronize:()=>pending.promise
   }});
+  Object.assign(page.data,{type:'case',item:{id:1},track:false});
   const task=page.reloadNotes(); definition.lifetimes.detached.call(page);
   page.setData=()=>{throw Error('detached update');}; pending.resolve(0); await task;
 });

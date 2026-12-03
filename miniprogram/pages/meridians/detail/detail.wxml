@@ -55,10 +55,7 @@
         <text class="source" wx:if="{{section.source}}" user-select="{{true}}">{{section.source}}</text>
         <text class="passage" user-select="{{true}}">{{section.content}}</text>
       </view>
-      <view class="meridian-actions">
-        <learning-actions bind:compose="openWriting" type="meridian" item="{{item}}" />
-      </view>
-      <content-comments id="detail-comments" bind:compose="openWriting" type="meridian" item="{{item}}" />
+      <learning-actions id="related-notes" bind:compose="openWriting" type="meridian" item="{{item}}" />
       <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
     </block>
   </scroll-view>

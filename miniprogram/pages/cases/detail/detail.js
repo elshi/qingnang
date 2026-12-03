@@ -3,8 +3,7 @@ const { getCaseDetail } = require('../../../utils/cases-api');
 
 const tabs = [
   { key: 'original', label: '原文' },
-  { key: 'analysis', label: '解析' },
-  { key: 'notes', label: '笔记' }
+  { key: 'analysis', label: '解析' }
 ];
 
 const prescriptionKeys = ['items', 'prescription', 'drugs', 'medicines', 'content'];

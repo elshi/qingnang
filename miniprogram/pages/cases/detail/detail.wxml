@@ -5,7 +5,6 @@
       <button class="detail-tab" data-key="{{item.key}}" bindtap="switchTab">{{item.label}}</button>
     </view>
   </view>
-  <learning-actions bind:compose="openWriting" wx:if="{{item && !loading && !error}}" type="case" item="{{item}}" />
   <scroll-view class="detail-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
     <view wx:if="{{loading}}" class="detail-state">正在加载医案...</view>
     <view wx:elif="{{error}}" class="detail-state"><view>{{error}}</view><button class="detail-retry pressable" bindtap="retry">重新加载</button></view>
@@ -52,9 +51,8 @@
           </view>
         </view>
       </block>
-      <learning-actions id="related-notes" bind:compose="openWriting" class="related-notes-panel" show-notes="{{true}}" track="{{false}}" wx:if="{{activeTab === 'notes'}}" type="case" item="{{item}}" />
-      <content-comments id="detail-comments" bind:compose="openWriting" wx:if="{{activeTab !== 'notes'}}" type="case" item="{{item}}" />
-      <text wx:if="{{activeTab !== 'notes'}}" class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
+      <learning-actions id="related-notes" bind:compose="openWriting" type="case" item="{{item}}" />
+      <text class="selectable-block disclaimer" user-select="{{true}}">{{disclaimer}}</text>
     </block>
   </scroll-view>
   <writing-composer id="writing-composer" type="case" item="{{item}}" bind:changed="writingChanged" />

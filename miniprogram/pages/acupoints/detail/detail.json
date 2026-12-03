@@ -3,7 +3,6 @@
   "usingComponents": {
     "custom-nav": "/components/custom-nav/custom-nav",
     "learning-actions": "/components/learning-actions/index",
-    "content-comments": "/components/content-comments/index",
     "writing-composer": "/components/writing-composer/index"
   }
 }

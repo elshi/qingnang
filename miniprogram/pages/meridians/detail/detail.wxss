@@ -29,7 +29,6 @@
 .point-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.point-row .point-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;width:100% !important;min-width:0;margin:0 !important;padding:8rpx 2rpx;min-height:78rpx;border:0;border-bottom:1rpx solid #dfd3be;border-right:1rpx solid #dfd3be;border-radius:0;color:#3d3228;font:27rpx/1.35 serif}
 .point-code{font:20rpx/1.4 sans-serif;color:#836548}
 .point-source{display:block;margin-top:12rpx;color:#85745f;font-size:19rpx}
-.meridian-actions{margin-top:16rpx}
 .inline-state{text-align:center;font-size:24rpx}
 
 .classic-card .classic-toggle {

@@ -1,6 +1,12 @@
-<view wx:if="{{showNotes}}" class="related-notes" catchtap="noop">
-  <view class="notes-heading"><text user-select="{{true}}">关联笔记</text><button class="notes-button" wx:if="{{ref && loggedIn}}" bindtap="note"><image class="learning-icon" src="/assets/personal/note.png" aria-hidden="true" /><text>写笔记</text></button></view>
-  <view wx:if="{{error}}" class="notes-status"><text user-select="{{true}}">{{error}}</text><button class="notes-button" bindtap="reloadNotes">重试</button></view>
+<view wx:if="{{ref}}" class="related-notes {{inset ? '' : 'related-notes--flush'}}" catchtap="noop">
+  <view class="notes-heading">
+    <view class="notes-label"><text user-select="{{true}}">我的笔记</text><text wx:if="{{loggedIn}}" class="notes-count">{{items.length}} 条</text></view>
+    <view class="notes-actions">
+      <button class="notes-button notes-favorite" bindtap="favorite" disabled="{{busy}}" aria-label="{{favorite ? '取消收藏' : '收藏'}}"><image class="learning-icon" src="{{favorite ? '/assets/personal/star-filled.png' : '/assets/personal/star.png'}}" aria-hidden="true" /><text>{{favorite ? '已收藏' : '收藏'}}</text></button>
+      <button class="notes-button notes-write" bindtap="note"><image class="learning-icon" src="/assets/personal/note.png" aria-hidden="true" /><text>写笔记</text></button>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="notes-status"><text user-select="{{true}}">{{error}}</text><button class="notes-button" bindtap="reloadNotes" disabled="{{loading}}">重试</button></view>
   <view wx:if="{{!loggedIn}}" class="notes-empty"><text user-select="{{true}}">登录后查看当前内容的笔记</text><button class="notes-button" bindtap="loginForNotes">微信登录</button></view>
   <block wx:else>
     <view wx:for="{{items}}" wx:key="key" class="note-block" data-key="{{item.key}}" bindtap="editRelatedNote" aria-role="button" aria-label="查看笔记：{{item.title}}">
@@ -9,12 +15,6 @@
       <text class="selectable-block note-date" user-select="{{true}}">{{item.dateLabel}}</text>
     </view>
     <view wx:if="{{loading && !items.length}}" class="notes-empty">正在加载笔记…</view>
-    <view wx:elif="{{!items.length && !error}}" class="notes-empty"><text user-select="{{true}}">暂无关联笔记</text><button class="notes-button" wx:if="{{ref}}" bindtap="note"><image class="learning-icon" src="/assets/personal/note.png" aria-hidden="true" /><text>写下你的心得</text></button></view>
+    <view wx:elif="{{!items.length && !error}}" class="notes-empty">暂无笔记，写下你的心得吧</view>
   </block>
-</view>
-<view wx:elif="{{ref}}" class="learning-actions">
-<button class="learning-action" bindtap="favorite" aria-label="{{favorite?'取消收藏':'收藏'}}"><image class="learning-icon" src="{{favorite?'/assets/personal/star-filled.png':'/assets/personal/star.png'}}" /><text user-select="{{true}}">{{favorite?'已收藏':type==='chapter'?'收藏本章':'收藏'}}</text></button>
-<button class="learning-action" wx:if="{{type==='chapter'}}" bindtap="favoriteBook"><image class="learning-icon" src="/assets/personal/book.png" /><text user-select="{{true}}">{{bookFavorite?'本书已收藏':'收藏本书'}}</text></button>
-<button class="learning-action" bindtap="note"><image class="learning-icon" src="/assets/personal/note.png" aria-hidden="true" /><text>写笔记</text></button>
-<button class="learning-action" open-type="share" aria-label="分享当前内容"><image class="learning-icon" src="/assets/personal/share.png" mode="aspectFit" aria-hidden="true" /><text user-select="{{true}}">分享</text></button>
 </view>
