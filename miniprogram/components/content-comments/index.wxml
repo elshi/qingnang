@@ -1,6 +1,6 @@
 <view wx:if="{{ref}}" class="comments {{inset ? '' : 'comments--flush'}}" catchtap="noop">
   <view class="comments-heading">
-    <view class="comments-label"><text>书友点评</text><text class="comments-count">{{total}} 条</text></view>
+    <view class="comments-label"><text>学友点评</text><text class="comments-count">{{total}} 条</text></view>
     <button class="comments-write" bindtap="compose"><image class="comments-write-icon" src="/assets/personal/note.png" aria-hidden="true" /><text>写点评</text></button>
   </view>
   <view wx:if="{{deleteError}}" class="comments-error">{{deleteError}}</view>

@@ -1,4 +1,3 @@
-const { getBooks } = require('../../utils/books-api');
 const { getCases } = require('../../utils/cases-api');
 const { getPrescriptions } = require('../../utils/prescriptions-api');
 const { getMeridians } = require('../../utils/meridians-api');
@@ -6,13 +5,14 @@ const { getAcupoints } = require('../../utils/acupoints-api');
 const { typeTextMap, routeMap } = require('../../utils/search');
 const store = require('../../utils/learning-store');
 
-const bookListUrl = '/pages/books/index/index';
 const caseListUrl = '/pages/cases/index/index';
+const featuredLimit = 5;
 const featuredCaseQueries = [
   { doctor: '张仲景', keyword: '霍乱', portrait: 0 },
   { doctor: '吴鞠通', keyword: '暑温', portrait: 1 },
   { doctor: '叶天士', keyword: '咳嗽', bookname: '临证指南医案', portrait: 2 }
 ];
+const casePortraits = new Map(featuredCaseQueries.map(({ doctor, portrait }) => [doctor, portrait]));
 const mortarTile = 6;
 const prescriptionThumbnails = new Map([
   ['桂枝汤', 3],
@@ -46,19 +46,12 @@ Page({
   data: {
     statusBarHeight: 24,
     navHeight: 44,
-    bookListUrl,
     caseListUrl,
     entries: [
-      { title: '医书', icon: 'book', url: bookListUrl },
-      { title: '医案', icon: 'case', url: caseListUrl },
-      { title: '经方', icon: 'formula', url: '/pages/prescriptions/index/index' },
-      { title: '经络', icon: 'meridian', url: '/pages/meridians/index/index' }
-    ],
-    shelf: [
-      { name: '黄帝内经', author: '佚名', subject: '中医理论', cover: '/assets/home/library/neijing.png' },
-      { name: '伤寒论', author: '张仲景', subject: '辨证论治', cover: '/assets/home/library/shanghan.png' },
-      { name: '金匮要略', author: '张仲景', subject: '杂病经典', cover: '/assets/home/library/jingui.png' },
-      { name: '温病条辨', author: '吴鞠通', subject: '温病学说', cover: '/assets/home/library/wenbing.png' }
+      { title: '医案', icon: '/assets/home/catalog-icons/case.png', url: caseListUrl },
+      { title: '经方', icon: '/assets/home/catalog-icons/formula.png', url: '/pages/prescriptions/index/index' },
+      { title: '经络', icon: '/assets/home/catalog-icons/meridian.png', url: '/pages/meridians/index/index' },
+      { title: '最近', icon: '/assets/personal/clock.png', url: '/pages/history/index/index' }
     ],
     featuredCases: [],
     featuredPrescriptions: [],
@@ -102,24 +95,30 @@ Page({
     const request = {};
     this.caseRequest = request;
     this.setData({ casesLoading: true, casesFailed: false });
-    const results = await Promise.all(featuredCaseQueries.map(async ({ portrait, ...query }) => {
-      try {
-        let data = await getCases({ ...query, page_size: 1 });
-        if (!data.items.length) data = await getCases({ doctor: query.doctor, page_size: 1 });
-        return { item: data.items[0], portrait, failed: false };
-      } catch (error) {
-        return { failed: true };
-      }
-    }));
+    const results = await Promise.all([
+      ...featuredCaseQueries.map(async ({ portrait, ...query }) => {
+        try {
+          let data = await getCases({ ...query, page_size: 1 });
+          if (!data.items.length) data = await getCases({ doctor: query.doctor, page_size: 1 });
+          return { items: data.items.slice(0, 1), failed: false };
+        } catch (error) {
+          return { items: [], failed: true };
+        }
+      }),
+      getCases({ page_size: featuredLimit }).then(
+        data => ({ items: data.items, failed: false }),
+        () => ({ items: [], failed: true })
+      )
+    ]);
     if (request !== this.caseRequest) return;
     const seen = new Set();
-    const featuredCases = results.filter(({ item }) => {
-      if (!item || seen.has(item.id)) return false;
+    const featuredCases = results.reduce((items, result) => items.concat(result.items), []).filter(item => {
+      if (seen.has(item.id)) return false;
       seen.add(item.id);
       return true;
-    }).map(({ item, portrait }) => ({
+    }).slice(0, featuredLimit).map(item => ({
       id: item.id,
-      thumbnailPosition: thumbnailPosition(portrait),
+      thumbnailPosition: thumbnailPosition(casePortraits.get(item.doctor)),
       title: item.title,
       source: item.source || item.bookname || '',
       excerpt: item.content_preview || item.summary || ''
@@ -131,9 +130,9 @@ Page({
     const request = this.prescriptionRequest = {};
     this.setData({ prescriptionsLoading: true, prescriptionsFailed: false });
     try {
-      const data = await getPrescriptions({ page_size: 3 });
+      const data = await getPrescriptions({ page_size: featuredLimit });
       if (request !== this.prescriptionRequest) return;
-      const featuredPrescriptions = data.items.slice(0, 3).map(item => ({
+      const featuredPrescriptions = data.items.slice(0, featuredLimit).map(item => ({
         ...item, thumbnailPosition: thumbnailPosition(prescriptionThumbnails.get(item.title))
       }));
       this.setData({ featuredPrescriptions, prescriptionsLoading: false });
@@ -148,18 +147,6 @@ Page({
 
   openCase(event) {
     wx.navigateTo({ url: `${routeMap.case}?id=${encodeURIComponent(event.currentTarget.dataset.id)}` });
-  },
-
-  loadBookCatalog() {
-    // Share the same complete catalog as the books page. The deployed keyword
-    // endpoint still references a legacy initial-letter field absent in the DB.
-    if (!this.bookCatalogRequest) {
-      this.bookCatalogRequest = getBooks().catch((error) => {
-        this.bookCatalogRequest = null;
-        throw error;
-      });
-    }
-    return this.bookCatalogRequest;
   },
 
   onKeywordInput(event) {
@@ -188,7 +175,7 @@ Page({
       searchFailed: false,
       hasMoreCases: false,
       hasMorePrescriptions: false
-    });
+    }, () => wx.pageScrollTo({ scrollTop: 0, duration: 0 }));
 
     if (query) {
       this.searchTimer = setTimeout(() => this.searchLibrary(query, request), 280);
@@ -196,8 +183,7 @@ Page({
   },
 
   async searchLibrary(keyword, request) {
-    const [books, cases, prescriptions, meridians, acupoints] = await Promise.all([
-      this.loadBookCatalog().catch(() => null),
+    const [cases, prescriptions, meridians, acupoints] = await Promise.all([
       getCases({ keyword, page_size: 20 }).catch(() => null),
       getPrescriptions({ keyword, page_size: 20 }).catch(() => null),
       getMeridians({ keyword, page_size: 50 }).catch(() => null),
@@ -205,19 +191,14 @@ Page({
     ]);
     if (request !== this.searchRequest) return;
 
-    const query = keyword.toLowerCase();
-    const bookResults = books ? books.items
-      .filter((item) => [item.name, item.author, item.summary]
-        .some((value) => String(value || '').toLowerCase().includes(query)))
-      .map((item) => searchResult(item, 'book', item.name)) : [];
     const caseResults = cases ? cases.items.map((item) => searchResult(item, 'case', item.title)) : [];
     const prescriptionResults = prescriptions ? prescriptions.items.map((item) => searchResult(item, 'prescription', item.title)) : [];
     const meridianResults = meridians ? meridians.items.map((item) => searchResult(item, 'meridian', item.title)) : [];
     const acupointResults = acupoints ? acupoints.items.map((item) => searchResult(item, 'acupoint', item.title)) : [];
     this.setData({
-      searchResults: [...bookResults, ...caseResults, ...prescriptionResults, ...meridianResults, ...acupointResults],
+      searchResults: [...caseResults, ...prescriptionResults, ...meridianResults, ...acupointResults],
       searchLoading: false,
-      searchFailed: !books || !cases || !prescriptions || !meridians || !acupoints,
+      searchFailed: !cases || !prescriptions || !meridians || !acupoints,
       hasMoreCases: Boolean(cases && cases.has_more),
       hasMorePrescriptions: Boolean(prescriptions && prescriptions.has_more)
     });
@@ -234,35 +215,5 @@ Page({
 
   openMorePrescriptions() {
     wx.navigateTo({ url: `/pages/prescriptions/index/index?keyword=${encodeURIComponent(this.data.keyword.trim())}` });
-  },
-
-  async openBook(event) {
-    if (this.openingBook) return;
-    const { name, chapterTitle } = event.currentTarget.dataset;
-    this.openingBook = true;
-    wx.showLoading({ title: '正在打开', mask: true });
-
-    let book;
-    let errorMessage = '暂未找到这本医书';
-    try {
-      const { items } = await this.loadBookCatalog();
-      if (name === '黄帝内经') {
-        book = items.find((item) => /^黄帝内经[·\s]*素问$/.test(item.name.trim()));
-      }
-      book = book || items.find((item) => item.name === name);
-    } catch (error) {
-      errorMessage = '医书加载失败，请重试';
-    } finally {
-      wx.hideLoading();
-      this.openingBook = false;
-    }
-
-    if (!book) {
-      wx.showToast({ title: errorMessage, icon: 'none' });
-      return;
-    }
-
-    const chapter = chapterTitle ? `&chapterTitle=${encodeURIComponent(chapterTitle)}` : '';
-    wx.navigateTo({ url: `${routeMap.book}?id=${encodeURIComponent(book.id)}${chapter}` });
   }
 });

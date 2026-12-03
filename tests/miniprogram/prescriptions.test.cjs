@@ -14,7 +14,7 @@ function harness(file, modules) {
     Page: value => { definition = value; },
     require: name => { const key = Object.keys(modules).find(key => name.endsWith(key)); if (!key) throw Error(name); return modules[key]; },
     getApp: () => ({getDisclaimer: () => '学习说明'}),
-    wx: { navigateTo: ({url}) => routes.push(url) },
+    wx: { navigateTo: ({url}) => routes.push(url), pageScrollTo: () => {} },
     setTimeout: (fn) => { timers.set(++timerId, fn); return timerId; },
     clearTimeout: id => timers.delete(id)
   });

@@ -163,6 +163,7 @@ function pageContext(file, modules = {}) {
     },
     wx: {
       navigateTo(value) { navigation.push(value.url); },
+      pageScrollTo() {},
       previewImage(value) { previews.push(value.current); },
       showToast(value) { toasts.push(value); },
       getWindowInfo() { return { statusBarHeight: 24 }; },

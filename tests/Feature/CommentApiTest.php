@@ -57,7 +57,7 @@ class CommentApiTest extends TestCase
             ->assertJsonPath('data.items.0.mine', false)->json('data.items.0');
         $this->assertEquals(['id', 'author', 'avatarUrl', 'mine', 'content', 'createdAt'], array_keys($public));
         $this->assertNotContains(str_repeat('a', 32), $public);
-        $this->assertStringStartsWith('书友', $public['author']);
+        $this->assertStringStartsWith('学友', $public['author']);
         $this->getJson('/api/personal/comments?type=chapter&id=1&chapterId=1', $this->auth())->assertOk()->assertJsonPath('data.items.0.mine', true);
         DB::table('t_personal_sessions')->update(['expires_at' => now()->subMinute()]);
         $this->publish(['submissionId' => 'expired'])->assertStatus(401);
@@ -85,10 +85,10 @@ class CommentApiTest extends TestCase
         $owner = str_repeat('a', 32);
         $images = app(\App\Services\PersonalImages::class);
         $avatar = $images->avatarPrefix($owner) . str_repeat('b', 32) . '.jpg';
-        DB::table('t_reader_profiles')->insert(['owner_id' => $owner, 'nickname' => '杏林书友', 'avatar_key' => $avatar,
+        DB::table('t_reader_profiles')->insert(['owner_id' => $owner, 'nickname' => '杏林学友', 'avatar_key' => $avatar,
             'created_at' => now(), 'updated_at' => now()]);
         $this->publish(['author' => '伪造名字', 'avatarUrl' => 'https://untrusted.example/avatar.jpg'])
-            ->assertOk()->assertJsonPath('data.author', '杏林书友')->assertJsonPath('data.avatarUrl', $images->publicUrl($avatar));
+            ->assertOk()->assertJsonPath('data.author', '杏林学友')->assertJsonPath('data.avatarUrl', $images->publicUrl($avatar));
         $this->patchJson('/api/personal/profile', ['nickname' => '新昵称'], $this->auth())->assertOk();
         $public = $this->getJson('/api/comments?type=chapter&id=1&chapterId=1')->assertOk()
             ->assertJsonPath('data.items.0.author', '新昵称')->assertJsonPath('data.items.0.avatarUrl', $images->publicUrl($avatar));

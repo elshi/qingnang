@@ -1,8 +1,8 @@
 <view wx:if="{{user}}" class="reader-profile {{compact ? 'reader-profile--compact' : ''}}">
   <view class="profile-summary">
     <view class="profile-avatar"><text>{{avatarText}}</text></view>
-    <view class="profile-copy"><text class="profile-nickname" user-select="{{true}}">{{user.nickname || '青囊书友'}}</text><text wx:if="{{compact}}" class="profile-caption">以此头像昵称发表书友点评</text></view>
-    <button wx:if="{{!compact}}" class="profile-edit" bindtap="edit" aria-label="编辑书友资料">编辑</button>
+    <view class="profile-copy"><text class="profile-nickname" user-select="{{true}}">{{user.nickname || '青囊学友'}}</text><text wx:if="{{compact}}" class="profile-caption">以此头像昵称发表学友点评</text></view>
+    <button wx:if="{{!compact}}" class="profile-edit" bindtap="edit" aria-label="编辑学友资料">编辑</button>
   </view>
   <view wx:if="{{editing}}" class="profile-dialog-backdrop" catchtap="cancel" catchtouchmove="noop">
     <view class="profile-dialog" catchtap="noop">

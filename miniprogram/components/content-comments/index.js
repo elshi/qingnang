@@ -43,7 +43,7 @@ Component({
       try {
         const result = await store.listComments(context.ref, cursor);
         if (!this.current(context) || this.listRequest !== request) return;
-        const items = result.items.map(item => ({ ...item, avatarText: avatarText(item.author, '书友'), dateLabel: store.dateLabel(item.createdAt) }));
+        const items = result.items.map(item => ({ ...item, avatarText: avatarText(item.author, '学友'), dateLabel: store.dateLabel(item.createdAt) }));
         const previous = append ? this.data.items : [];
         const seen = new Set(previous.map(item => item.id));
         this.setData({ items: previous.concat(items.filter(item => !seen.has(item.id))),
@@ -63,7 +63,7 @@ Component({
       if (!context?.ref || !this.current(context) || store.refKey(ref) !== store.refKey(context.ref)) return;
       const exists = this.data.items.some(item => item.id === saved.id);
       this.setData({
-        items: [{ ...saved, avatarText: avatarText(saved.author, '书友'), dateLabel: store.dateLabel(saved.createdAt) },
+        items: [{ ...saved, avatarText: avatarText(saved.author, '学友'), dateLabel: store.dateLabel(saved.createdAt) },
           ...this.data.items.filter(item => item.id !== saved.id)],
         total: this.data.total + (exists ? 0 : 1)
       });

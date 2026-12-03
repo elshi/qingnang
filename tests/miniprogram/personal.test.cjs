@@ -98,16 +98,16 @@ test('nicknames persist across login without requesting image storage', async ()
   const uploads = [];
   h.wx.getImageInfo = () => assert.fail('Nickname editing must not read images');
   h.wx.uploadFile = options => { uploads.push(options); options.success({ statusCode: 204 }); };
-  const updated = await h.store.updateProfile({ nickname: ' 杏林书友 ', avatarPath: 'wxfile://chosen-avatar' });
-  assert.equal(updated.nickname, '杏林书友');
+  const updated = await h.store.updateProfile({ nickname: ' 杏林学友 ', avatarPath: 'wxfile://chosen-avatar' });
+  assert.equal(updated.nickname, '杏林学友');
   assert.equal(updated.avatarUrl, undefined);
   assert.equal(uploads.length, 0);
   assert.equal(h.backend.calls.some(call => call.path.includes('avatar-upload')), false);
   const saved = h.backend.calls.find(call => call.path === '/api/personal/profile');
-  assert.deepEqual(saved.data, { nickname: '杏林书友' });
+  assert.deepEqual(saved.data, { nickname: '杏林学友' });
   assert.equal(saved.method, 'PATCH');
   await h.store.logout(); await h.store.login();
-  assert.equal(h.store.account().nickname, '杏林书友');
+  assert.equal(h.store.account().nickname, '杏林学友');
   assert.equal(h.store.account().avatarUrl, updated.avatarUrl);
 });
 

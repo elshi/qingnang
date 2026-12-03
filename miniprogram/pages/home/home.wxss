@@ -7,12 +7,20 @@ page { background: #f8f3ea; }
   color: #31291f;
   background: #f8f3ea;
 }
+.home-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0 -30rpx;
+  padding: 0 30rpx;
+  background: #f8f3ea;
+}
 .home-serif {
   font-family: "Qingnang Song", "Songti SC", "Noto Serif CJK SC", SimSun, serif;
   font-weight: 700;
 }
 .home-page button { font-weight: 400; }
-.home-page .home-book, .home-page .home-result { width: 100%; }
+.home-page .home-result { width: 100%; }
 .home-page .home-search__clear { width: auto; }
 .home-brand { display: flex; align-items: center; gap: 18rpx; padding: 0 10rpx; }
 .home-brand__mark { flex: 0 0 58rpx; width: 58rpx; height: 48rpx; }
@@ -33,25 +41,10 @@ page { background: #f8f3ea; }
 .home-shortcut { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 10rpx; min-height: 53rpx; font-size: 28rpx; line-height: 1.4; }
 .home-shortcut + .home-shortcut { border-left: 1rpx solid #d9c7ad; }
 .home-shortcut__icon { flex: 0 0 51rpx; width: 51rpx; height: 57rpx; }
-.home-bookshelf { margin-top: 24rpx; }
 .home-bookshelf__header, .home-results__header { display: flex; align-items: center; justify-content: space-between; min-height: 66rpx; }
 .home-section-title { font-size: 38rpx; line-height: 1.4; }
 .home-bookshelf__all { display: flex; align-items: center; gap: 8rpx; min-height: 76rpx; padding-left: 16rpx; color: #a27942; font-size: 25rpx; }
 .home-chevron { flex: 0 0 16rpx; width: 16rpx; height: 26rpx; }
-.home-bookshelf__books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.home-book {
-  display: flex; align-items: center; gap: 21rpx; width: 100%; min-width: 0;
-  margin: 0; padding: 20rpx 11rpx 20rpx 0; border-radius: 0;
-  border-bottom: 1rpx solid #ded0bd; color: #31291f; text-align: left;
-}
-.home-book:nth-child(even) { padding-right: 0; padding-left: 11rpx; }
-.home-book__cover { flex: 0 0 104rpx; width: 104rpx; height: 152rpx; }
-.home-book__copy { flex: 1; min-width: 0; }
-.home-book__title, .home-book__author, .home-book__subject { display: block; }
-.home-book__title { font-size: 30rpx; white-space: nowrap; line-height: 1.45; }
-.home-book__author { margin-top: 9rpx; font-size: 25rpx; color: #857664; line-height: 1.45; }
-.home-book__rule { width: 26rpx; height: 1rpx; background: #c9a670; margin: 18rpx 0; }
-.home-book__subject { color: #857664; font-size: 25rpx; line-height: 1.45; white-space: nowrap; }
 .home-cases { margin-top: 24rpx; }
 .home-page .home-case { display: flex; align-items: center; width: 100%; margin: 0; padding: 17rpx 0; border-bottom: 1rpx solid #ded0bd; border-radius: 0; color: #31291f; text-align: left; }
 .home-case__thumbnail { position: relative; overflow: hidden; flex: 0 0 112rpx; width: 112rpx; height: 112rpx; margin-right: 18rpx; border-radius: 8rpx; }
@@ -173,7 +166,5 @@ page { background: #f8f3ea; }
 }
 
 @media (max-width: 360px) {
-  .home-book { gap: 14rpx; }
-  .home-book__title { font-size: 29rpx; }
   .home-shortcut { gap: 6rpx; }
 }

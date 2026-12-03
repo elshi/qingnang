@@ -31,7 +31,7 @@ class PersonalApiTest extends TestCase
 
     public function test_reader_profiles_are_saved_for_the_authenticated_owner_and_survive_login()
     {
-        $this->patchJson('/api/personal/profile', ['nickname' => '书友'])->assertStatus(401);
+        $this->patchJson('/api/personal/profile', ['nickname' => '学友'])->assertStatus(401);
         $first = $this->loginAs('first');
         $other = $this->loginAs('other');
         $this->patchJson('/api/personal/profile', ['nickname' => '　杏林读者　', 'owner_id' => $other['id']], $this->headers($first))

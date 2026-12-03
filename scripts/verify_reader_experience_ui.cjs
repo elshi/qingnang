@@ -14,7 +14,7 @@ const storagePrefix = reuseProject
   ? /const PREFIX = '([^']+)'/.exec(fs.readFileSync(path.join(project, 'utils/learning-store.js'), 'utf8'))[1]
   : 'qingnang.reader-ui.' + Date.now() + ':';
 const user = { id: 'a'.repeat(32), token: 'c'.repeat(64), expiresAt: Date.now() + 86400000,
-  nickname: '杏林书友', avatarUrl: '/assets/personal/book.png' };
+  nickname: '杏林学友', avatarUrl: '/assets/personal/book.png' };
 if (!reuseProject) {
 fs.cpSync(path.join(root, 'miniprogram'), project, { recursive: true });
 const config = JSON.parse(fs.readFileSync(path.join(project, 'project.config.json'), 'utf8'));
@@ -52,7 +52,7 @@ fs.writeFileSync(path.join(project, 'utils/request.js'), 'const user=' + JSON.st
     const key = [target.type, target.id, target.chapterId].join(':');
     const items = published[key] ||= [
       { id: '1', author: user.nickname, avatarUrl: user.avatarUrl, mine: true, content: '结合前后文阅读，更能理解本章的意思。', createdAt: Date.now() },
-      { id: '2', author: '另一位书友', avatarUrl: '', mine: false, content: '谢谢分享，也记录一下自己的理解。', createdAt: Date.now() }
+      { id: '2', author: '另一位学友', avatarUrl: '', mine: false, content: '谢谢分享，也记录一下自己的理解。', createdAt: Date.now() }
     ];
     if (options.method === 'POST') {
       const saved = { id: String(items.length + 1), author: user.nickname, mine: true, content: options.data.content, createdAt: Date.now() };
@@ -184,7 +184,7 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   await page.waitFor('reader-profile');
   const profile = await page.$('reader-profile');
   await profile.callMethod('cancel');
-  assert.match(await (await profile.$('.profile-nickname')).text(), /^杏林(书友|读书人)$/);
+  assert.match(await (await profile.$('.profile-nickname')).text(), /^杏林(学友|读书人)$/);
   assert.equal(await profile.$('.profile-caption'), null);
   const edit = await profile.$('.profile-edit');
   const editOffset = await edit.offset();
@@ -207,7 +207,7 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   await (await profile.$('.profile-cancel')).tap();
   assert.equal(await tabBarHidden(), false);
   await edit.tap();
-  assert.doesNotMatch(await (await profile.$('.profile-form')).text(), /点击使用微信头像|确认后用于公开的书友点评/);
+  assert.doesNotMatch(await (await profile.$('.profile-form')).text(), /点击使用微信头像|确认后用于公开的学友点评/);
   assert.equal(await profile.$('.avatar-picker'), null);
   assert.equal(await profile.$('image'), null);
   assert.equal(await (await profile.$('.profile-avatar')).text(), '杏');
@@ -238,7 +238,7 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
     assert.equal(await (await page.$(selector)).property('userSelect'), true);
   }
   const comments = await page.$('content-comments');
-  assert.match(await (await comments.$('.comments-heading')).text(), /书友点评/);
+  assert.match(await (await comments.$('.comments-heading')).text(), /学友点评/);
   assert.doesNotMatch(await (await comments.$('.comments')).text(), /分享你的阅读心得，点评公开展示/);
   await page.waitFor(async () => (await comments.data('items')).length === 2);
   const initials = await comments.$$('.comment-avatar');
@@ -252,7 +252,7 @@ const watchdog = setTimeout(() => { console.error('UI verification timed out'); 
   await (await page.$('.reader-scroll')).scrollTo(0, 400);
   await mini.screenshot({ path: path.join(folder, 'chapter-comments.png') });
   await checkWriting(page, { reader: true, hasRelatedNotes: true });
-  checks.push('章节正文、解说可选中，书友点评可独立阅读');
+  checks.push('章节正文、解说可选中，学友点评可独立阅读');
   for (const [kind, selectors] of [['cases',['.detail-title','.original-line']], ['prescriptions',['.detail-title','.prescription-content']], ['acupoints',['.detail-title','.acupoint-content']]]) {
     page = await mini.navigateTo('/pages/' + kind + '/detail/detail?id=1');
     await page.waitFor('.detail-title');

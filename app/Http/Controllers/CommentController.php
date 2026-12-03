@@ -43,7 +43,7 @@ class CommentController extends Controller
         $profile = app(ReaderProfile::class)->display($row);
         return [
             'id' => (string) $row->id,
-            'author' => $profile['nickname'] ?: '书友' . strtoupper(substr(hash_hmac('sha256', $row->owner_id, config('app.key')), 0, 6)),
+            'author' => $profile['nickname'] ?: '学友' . strtoupper(substr(hash_hmac('sha256', $row->owner_id, config('app.key')), 0, 6)),
             'avatarUrl' => $profile['avatarUrl'],
             'mine' => $owner !== null && $row->owner_id === $owner,
             'content' => $row->content,

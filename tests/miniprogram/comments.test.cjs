@@ -279,7 +279,7 @@ test('confirmed deletes update the list, and delete failures preserve it', async
 test('posted comments immediately update only the matching list', async () => {
   const { component: c, store } = harness();
   await c.refresh();
-  c.data.items = [{ id: 'other', mine: false, author: '另一位书友' }];
+  c.data.items = [{ id: 'other', mine: false, author: '另一位学友' }];
   c.data.total = 1;
   const saved = { id: '1', mine: true, author: '微信昵称', createdAt: 1 };
   c.commentPosted({ ...c.data.ref, chapterId: 'old' }, saved);
@@ -289,7 +289,7 @@ test('posted comments immediately update only the matching list', async () => {
   const loading = c.commentPosted(c.data.ref, saved);
   assert.equal(c.data.total, 2);
   assert.equal(c.data.items[0].avatarText, '微');
-  assert.equal(c.data.items[1].author, '另一位书友');
+  assert.equal(c.data.items[1].author, '另一位学友');
   pending.resolve({ items: [saved], total: 2, cursor: '' });
   await loading;
 });

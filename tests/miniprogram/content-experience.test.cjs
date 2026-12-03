@@ -34,6 +34,7 @@ function harness(file, modules = {}, wxExtra = {}, stack = [{}]) {
       getMenuButtonBoundingClientRect: () => ({ top: 24, height: 32 }),
       navigateTo: args => navigation.push(['navigateTo', args.url]),
       switchTab: args => navigation.push(['switchTab', args.url]),
+      pageScrollTo: () => {},
       navigateBack: () => navigation.push(['navigateBack']), showToast: () => {}, ...wxExtra
     },
     setTimeout: fn => { timers.set(++timerId, fn); return timerId; },
@@ -48,16 +49,120 @@ const deferred = () => { let resolve, reject; const promise = new Promise((a,b) 
 const home = 'miniprogram/pages/home/home.js';
 const reader = 'miniprogram/pages/books/reader/reader.js';
 
-test('home shows only the first three API formulas and preserves zero IDs', async () => {
+test('home shows only the first five API formulas and preserves zero IDs', async () => {
   const calls = [];
   const { page, navigation } = harness(home, { 'prescriptions-api': { getPrescriptions: async query => {
-    calls.push(query); return { items: [0,1,2,3].map(id => ({ id, title: '经方' + id })) };
+    calls.push(query); return { items: [0,1,2,3,4,5].map(id => ({ id, title: '经方' + id })) };
   } } });
   await page.loadFeaturedPrescriptions();
-  assert.equal(calls[0].page_size, 3);
-  assert.deepEqual(Array.from(page.data.featuredPrescriptions, item => item.id), [0,1,2]);
+  assert.equal(calls[0].page_size, 5);
+  assert.deepEqual(Array.from(page.data.featuredPrescriptions, item => item.id), [0,1,2,3,4]);
   page.openPrescription({ currentTarget: { dataset: { id: 0 } } });
   assert.equal(navigation[0][1], '/pages/prescriptions/detail/detail?id=0');
+});
+
+test('home preserves curated cases and fills five unique results in API order', async () => {
+  const calls = [];
+  const row = (id, doctor = '其他医家') => ({ id, doctor, title: '医案' + id, source: '出处', content_preview: '正文' });
+  const { page, navigation } = harness(home, { 'cases-api': { getCases: async query => {
+    calls.push(query);
+    if (query.doctor === '张仲景') return { items: [row(3, query.doctor)] };
+    if (query.doctor === '吴鞠通') return { items: query.keyword ? [] : [row(2, query.doctor)] };
+    if (query.doctor === '叶天士') return { items: [row(4, query.doctor)] };
+    return { items: [row(3), row(1), row(2), row(4), row(5, '张仲景')] };
+  } } });
+  await page.loadFeaturedCases();
+  assert.deepEqual(Array.from(page.data.featuredCases, item => item.id), [3,2,4,1,5]);
+  assert.equal(calls.find(query => !query.doctor).page_size, 5);
+  assert.ok(calls.some(query => query.doctor === '吴鞠通' && !query.keyword && query.page_size === 1));
+  assert.deepEqual(Array.from(page.data.featuredCases, item => item.thumbnailPosition), [
+    'left: 0%; top: 0%', 'left: -100%; top: 0%', 'left: -200%; top: 0%',
+    'left: -200%; top: -100%', 'left: 0%; top: 0%'
+  ]);
+  assert.equal(page.data.featuredCases[0].excerpt, '正文');
+  assert.equal(page.data.casesLoading, false);
+  assert.equal(page.data.casesFailed, false);
+  page.openCase({ currentTarget: { dataset: { id: 5 } } });
+  assert.equal(navigation[0][1], '/pages/cases/detail/detail?id=5');
+});
+
+test('home retains partial case results, retries failed supplements and handles sparse or empty data', async () => {
+  let mode = 'failure';
+  const { page } = harness(home, { 'cases-api': { getCases: async query => {
+    if (mode === 'empty') return { items: [] };
+    if (query.doctor) return { items: query.doctor === '张仲景' ? [{ id: 1, doctor: query.doctor }] : [] };
+    if (mode === 'failure') throw Error('offline');
+    return { items: [{ id: 1 }, { id: 2 }] };
+  } } });
+  await page.loadFeaturedCases();
+  assert.deepEqual(Array.from(page.data.featuredCases, item => item.id), [1]);
+  assert.equal(page.data.casesFailed, true);
+  assert.equal(page.data.casesLoading, false);
+  mode = 'sparse';
+  await page.loadFeaturedCases();
+  assert.deepEqual(Array.from(page.data.featuredCases, item => item.id), [1,2]);
+  assert.equal(page.data.casesFailed, false);
+  mode = 'empty';
+  await page.loadFeaturedCases();
+  assert.equal(page.data.featuredCases.length, 0);
+  assert.equal(page.data.casesFailed, false);
+});
+
+test('home can fill five cases when a curated request fails and caps larger unions', async () => {
+  const { page } = harness(home, { 'cases-api': { getCases: async query => {
+    if (query.doctor === '吴鞠通') throw Error('offline');
+    if (query.doctor) return { items: [{ id: query.doctor === '张仲景' ? 8 : 9, doctor: query.doctor }] };
+    return { items: [1,2,3,4,5].map(id => ({ id })) };
+  } } });
+  await page.loadFeaturedCases();
+  assert.deepEqual(Array.from(page.data.featuredCases, item => item.id), [8,9,1,2,3]);
+  assert.equal(page.data.casesFailed, true);
+});
+
+test('home case retries ignore stale and unloaded responses', async () => {
+  const pending = deferred(); let first = true;
+  const { page } = harness(home, { 'cases-api': { getCases: query => {
+    if (query.doctor) return Promise.resolve({ items: [] });
+    if (first) { first = false; return pending.promise; }
+    return Promise.resolve({ items: [{ id: 2 }] });
+  } } });
+  const old = page.loadFeaturedCases();
+  await page.loadFeaturedCases();
+  pending.resolve({ items: [{ id: 1 }] }); await old;
+  assert.deepEqual(Array.from(page.data.featuredCases, item => item.id), [2]);
+  const unloaded = deferred();
+  const another = harness(home, { 'cases-api': { getCases: query => query.doctor
+    ? Promise.resolve({ items: [] }) : unloaded.promise } }).page;
+  const task = another.loadFeaturedCases(); another.onUnload();
+  unloaded.resolve({ items: [{ id: 3 }] }); await task;
+  assert.equal(another.data.featuredCases.length, 0);
+});
+
+test('home searches the remaining categories without books and scrolls new searches to the top', async () => {
+  let bookCalls = 0;
+  const scrolls = [];
+  const modules = { 'books-api': { getBooks: async () => {
+    bookCalls += 1; return { items: [{ id: 1, name: '经典' }] };
+  } } };
+  for (const category of ['cases', 'prescriptions', 'meridians', 'acupoints']) {
+    const method = 'get' + category[0].toUpperCase() + category.slice(1);
+    modules[category + '-api'] = { [method]: async query => {
+      assert.equal(query.keyword, '经典');
+      return { items: [{ id: 1, title: '经典' }], has_more: true };
+    } };
+  }
+  const { page } = harness(home, modules, { pageScrollTo: options => scrolls.push({ ...options }) });
+  page.updateSearch('经典');
+  await page.searchLibrary('经典', page.searchRequest);
+  assert.equal(bookCalls, 0);
+  assert.deepEqual(Array.from(page.data.searchResults, item => item.key), ['case-1', 'prescription-1', 'meridian-1', 'acupoint-1']);
+  assert.equal(page.data.searchFailed, false);
+  assert.equal(page.data.hasMoreCases, true);
+  assert.equal(page.data.hasMorePrescriptions, true);
+  assert.deepEqual(scrolls, [{ scrollTop: 0, duration: 0 }]);
+  page.clearSearch();
+  assert.equal(page.data.isSearching, false);
+  assert.deepEqual(scrolls, [{ scrollTop: 0, duration: 0 }, { scrollTop: 0, duration: 0 }]);
 });
 
 test('home formula retries ignore stale and unloaded responses', async () => {
